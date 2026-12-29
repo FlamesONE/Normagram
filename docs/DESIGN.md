@@ -71,7 +71,8 @@
   `save_expired` false, `show_label` true, `translucent` false.
 - Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
   `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
-  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `ask_before_story` true.
+  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `ask_before_story` false
+  (призрак выключен: перед чужой историей спросить «Включить призрака / Открыть так / Отмена»).
   Флаги `hide_*` действуют только при `enabled`.
 
 ## Качество кружков (Android)
@@ -136,3 +137,11 @@ Telegram 13.4.6 уже пишет через Camera2 (`TEMPLATE_RECORD`), но �
 
 Кодировщик: H.264 High, VBR, битрейт по `round_video_quality`; `KEY_VIDEO_QP_MAX` (Android 12+) не даёт кадрам рассыпаться, если
 кодировщик заявляет `FEATURE_QpBounds`. Без B-кадров: файл выгружается по мере записи. Ключи `vendor.qti-ext-enc-*` не нужны.
+
+## Общий формат: фильтры и внешний вид
+- Фильтры: `filters_enabled` true, `filters_in_chats` true, `filters` [{`id`, `pattern`, `enabled`, `reversed`, `ignore_case`, `peer` (0 = везде)}],
+  `filter_exclusions` [{`filter_id`, `peer`}], `hide_blocked` false, `shadow_ban` [id]. Фильтр только скрывает, история не теряется.
+  Некорректное выражение не сохраняется, ошибка видна у поля. Проверка выражения ограничена по времени.
+- Чаты: `show_seconds` false, `show_peer_id` "off" | "telegram" | "bot_api", `confirm_sticker` false, `confirm_gif` false,
+  `confirm_voice` false, `confirm_round` false, `hide_ads` false, `hide_stories` false, `hide_similar_channels` false,
+  `hide_premium_status` false, `hide_all_chats_folder` false.
