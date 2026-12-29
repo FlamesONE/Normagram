@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#20C5A5"/>
+      <stop offset="1" stop-color="#00655F"/>
+    </linearGradient>
+  </defs>
+  <rect x="82" y="82" width="860" height="860" rx="200" fill="url(#sea)"/>
+  <path fill="none" stroke="#F3FFF8" stroke-width="132" stroke-linecap="round" stroke-linejoin="round" d="M304 734V331Q304 241 365 308L659 716Q720 783 720 693V290"/>
+</svg>
