@@ -6,3 +6,5 @@ ThirdParty/
 secrets/
 .DS_Store
 prepare.log
+*.apk
+build-mac.log
