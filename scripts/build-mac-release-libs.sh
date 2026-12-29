@@ -34,6 +34,9 @@ if [ ! -f "$LIBS/tg_owt/out/Release/libtg_owt.a" ]; then
     cmake --build out/Release
 fi
 
+cmake -S "$LIBS/rnnoise" -B "$LIBS/rnnoise/out/Release" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake --build "$LIBS/rnnoise/out/Release"
+
 cd "$LIBS/tde2e"
 cmake -S . -B out/Release -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DOPENSSL_FOUND=1 -DOPENSSL_INCLUDE_DIR="$LIBS/openssl3/include" \
