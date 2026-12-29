@@ -71,7 +71,7 @@
   `save_expired` false, `show_label` true, `translucent` true.
 - Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
   `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
-  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `ask_before_story` false
+  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `story_view_mode` "ask" | "incognito" | "open" (по умолчанию "ask", оба старых значения `ask_before_story` переходят в "ask")
   (призрак выключен: перед чужой историей спросить «Включить призрака / Открыть так / Отмена»).
   Флаги `hide_*` действуют только при `enabled`.
 
@@ -149,7 +149,7 @@ Telegram 13.4.6 уже пишет через Camera2 (`TEMPLATE_RECORD`), но �
 ## Снимок сообщения Normagram, дополнительные поля JSON
 
 Поля необязательны. У старых записей отсутствие поля означает «неизвестно». Идентификаторы и хеши наборов передаются десятичными строками. Размеры в пикселях, duration в миллисекундах. Существующие text и entities сохраняют исходную подпись и встроенные emoji.
-- Автор и статистика: rank (текст), boosts (число), viaBotId, viaBotName, postAuthor, views (число).
+- Автор и статистика: post и anonymousRank (bool), rank (текст), boosts (число), viaBotId, viaBotName, postAuthor, views (число).
 - Ответ: replyName, replyText и quote. Если исходное сообщение недоступно, приоритет у quote.
 - Документ: sticker (bool), stickerEmoji, stickerSetId, stickerSetHash, stickerSetName, width, height, mime. Для старых строк без sticker распознавать application/x-tgsticker и sticker.webp или sticker.webm с соответствующим MIME.
 - Медиа: animated, audio, spoiler (bool), performer и title, waveform (упакованные 5-битные отсчёты в Base64), thumbnail (JPEG в Base64).
