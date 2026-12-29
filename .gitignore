@@ -1,0 +1,7 @@
+desktop/
+android/
+reference/
+Libraries/
+ThirdParty/
+secrets/
+.DS_Store
