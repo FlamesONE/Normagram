@@ -168,3 +168,18 @@ Telegram 13.4.6 уже пишет через Camera2 (`TEMPLATE_RECORD`), но �
 - Удаление. Время хранится в секундах Unix. Дата отправки остаётся в stamp. В кэше lastSeenAt означает последний момент, когда клиент видел сообщение существующим. В архиве deletedAt — время получения события (deletedHow = "live") или обнаружения пропажи (deletedHow = "found"). Для "found" нижняя граница deletedAfter равна lastSeenAt, а при его отсутствии — дате отправки. Повторное событие ничего не меняет. Без deletedAt и deletedHow время неизвестно.
 - deletedByMe (true) ставится только при собственном удалении. readByMe (bool) — известное клиенту состояние прочтения входящего. Отсутствие поля означает, что данных нет.
 - Правки. В снимке фото или документа mediaId — строка с ID файла Telegram, photo отличает фото от документа. Для сохранённой версии editFile — уникальный локальный идентификатор копии, не путь. Миниатюра остаётся в thumbnail. Наличие editFile не гарантирует, что файл удалось скопировать. Локальные поля cacheHigh и cacheLow (десятичные строки) нужны только для поиска предыдущей версии в кэше macOS, на другой платформе игнорируются. Для старых записей без mediaId сравниваются доступные имя, тип и размер.
+
+## Переносимые копии чатов (macOS и Android)
+- `save_chat_on_delete` — "ask" (по умолчанию, флажок снят) или "always" (установлен). Разрешение на удаление никогда не записывается.
+- В memo.db только добавляем таблицы. account — ID пользователя Telegram, peer и авторы — ID Bot API (пользователь положительный, группа −id, канал/супергруппа −1000000000000−id). Даты Unix в секундах. Длинные ID в JSON — десятичные строки. Все JSON — TEXT UTF-8.
+```sql
+CREATE TABLE IF NOT EXISTS chat_copies(account INTEGER NOT NULL, peer INTEGER NOT NULL, title TEXT NOT NULL, stamp INTEGER NOT NULL, state TEXT NOT NULL, mode TEXT NOT NULL, protected INTEGER NOT NULL, expected INTEGER NOT NULL, cursor INTEGER NOT NULL, PRIMARY KEY(account,peer));
+CREATE TABLE IF NOT EXISTS chat_copy_items(account INTEGER NOT NULL, peer INTEGER NOT NULL, mid INTEGER NOT NULL, stamp INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(account,peer,mid));
+```
+- state: running (возобновить), paused (остановлено или ошибка), partial (неполная), missing (не все файлы), ready (проверено). mode: all, light (без видео и файлов), text. protected 0/1 запрещает файлы и экспорт. expected — число серверных сообщений, cursor — исключающая верхняя граница следующей страницы, 0 — начать заново. mid — ID сообщения в диалоге. Повторное сохранение обновляет по ключу, старые строки остаются.
+- payload — объект с полями text, entities (массив объектов type, offset, length в UTF-16, data), author (ID), name, reply (ID), forwardName, forwardDate, edited, group (ID альбома), topic (ID), pinned, service, reactions (массив emoji/count), deleted, versions (массив объектов с text, entities и edited), media (тип), filename, mime, bytes (десятичная строка), file (имя сохранённого файла). Неизвестные поля допускаются, отсутствующие — пустые. Не переносить ключи доступа, ссылки загрузки и исчезающие вложения.
+- Файлы рядом с memo.db в chat_copies/<account>/<peer>/<file>. Имя генерируется локально, без компонентов пути. Экспорт и очистка копии ограничены этим каталогом и парой account,peer. Общий лимит медиа и очистка удалённых эти таблицы и файлы не затрагивают.
+
+## Дополнения к общим настройкам
+- Android: `round_low_light` — "off" (по умолчанию) или "auto", усиление в темноте только до 30 к/с.
+- Для `frequent_stickers` на macOS локальный журнал хранит pins (до 20 ID через запятую по порядку), по десятичному ID стикера — tag (строка), local (избранное), счётчики по юлианскому дню. Как и ранее, журнал не входит в настройки. Формат срока `ghost_until` описан выше.
