@@ -69,6 +69,7 @@
 Ключи snake_case. Отсутствующий или неверный ключ получает значение по умолчанию, остальные сохраняются; неизвестный игнорируется.
 - История: `save_deleted` true, `save_edits` true, `save_bots` true, `save_media` true, `media_limit_mb` 2048 (0 = без лимита),
   `save_expired` false, `show_label` true, `translucent` true.
+- `save_view_once` — bool, по умолчанию false. Только обычные личные чаты. Сохраняет на устройстве фото, видео, голосовые и кружки с таймером или на один просмотр после штатного открытия или отправки. Не меняет отметки открытия и таймер собеседника. Без пересылки, сохранения вне приложения, экспорта и резервного копирования. Секретные чаты и неподдерживаемые медиа исключены. Отдельный ключ `save_expired` относится только к автоудалению чата.
 - Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
   `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
   `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `read_after_reaction` false, `read_after_poll` false,
