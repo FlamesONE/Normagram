@@ -64,3 +64,12 @@
 ## Проверка истории
 Удалить текст, фото, альбом, голосовое, ответ, сообщение в теме → видно сразу → перезапуск → видно →
 очистка кэша → видно → повторное событие → без дубля. Правка дважды → две версии. Два аккаунта не смешиваются.
+
+## Общий формат настроек (JSON, обе платформы)
+Ключи snake_case. Отсутствующий или неверный ключ получает значение по умолчанию, остальные сохраняются; неизвестный игнорируется.
+- История: `save_deleted` true, `save_edits` true, `save_bots` true, `save_media` true, `media_limit_mb` 2048 (0 = без лимита),
+  `save_expired` false, `show_label` true, `translucent` false.
+- Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
+  `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
+  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `ask_before_story` true.
+  Флаги `hide_*` действуют только при `enabled`.
