@@ -8,3 +8,4 @@ secrets/
 prepare.log
 *.apk
 build-mac.log
+build-libs.log
