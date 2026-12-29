@@ -68,7 +68,7 @@
 ## Общий формат настроек (JSON, обе платформы)
 Ключи snake_case. Отсутствующий или неверный ключ получает значение по умолчанию, остальные сохраняются; неизвестный игнорируется.
 - История: `save_deleted` true, `save_edits` true, `save_bots` true, `save_media` true, `media_limit_mb` 2048 (0 = без лимита),
-  `save_expired` false, `show_label` true, `translucent` false.
+  `save_expired` false, `show_label` true, `translucent` true.
 - Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
   `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
   `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `ask_before_story` false
@@ -145,3 +145,13 @@ Telegram 13.4.6 уже пишет через Camera2 (`TEMPLATE_RECORD`), но �
 - Чаты: `show_seconds` false, `show_peer_id` "off" | "telegram" | "bot_api", `confirm_sticker` false, `confirm_gif` false,
   `confirm_voice` false, `confirm_round` false, `hide_ads` false, `hide_stories` false, `hide_similar_channels` false,
   `hide_premium_status` false, `hide_all_chats_folder` false.
+
+## Снимок сообщения Normagram, дополнительные поля JSON
+
+Поля необязательны. У старых записей отсутствие поля означает «неизвестно». Идентификаторы и хеши наборов передаются десятичными строками. Размеры в пикселях, duration в миллисекундах. Существующие text и entities сохраняют исходную подпись и встроенные emoji.
+- Автор и статистика: rank (текст), boosts (число), viaBotId, viaBotName, postAuthor, views (число).
+- Ответ: replyName, replyText и quote. Если исходное сообщение недоступно, приоритет у quote.
+- Документ: sticker (bool), stickerEmoji, stickerSetId, stickerSetHash, stickerSetName, width, height, mime. Для старых строк без sticker распознавать application/x-tgsticker и sticker.webp или sticker.webm с соответствующим MIME.
+- Медиа: animated, audio, spoiler (bool), performer и title, waveform (упакованные 5-битные отсчёты в Base64), thumbnail (JPEG в Base64).
+- Локальная карточка: preview (текст ссылки, опроса, контакта, места или кубика), buttons (массив строк подписей кнопок по рядам), reactions (массив объектов с emoji, customId и count). Сохранённые кнопки и реакции не отправляют действий на сервер.
+- Настройка translucent по умолчанию включена. Поле translucent_explicit отмечает сохранённый выбор пользователя. Старый false без этого признака соответствует прежнему стандарту.
