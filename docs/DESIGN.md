@@ -71,9 +71,12 @@
   `save_expired` false, `show_label` true, `translucent` true.
 - Призрак, по аккаунтам (`ghost_accounts.<user id>`, общий набор `ghost`, `ghost_per_account` false): `enabled` false,
   `hide_read` true, `hide_story_views` true, `hide_online` true, `hide_typing` true (включая загрузку файлов),
-  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `send_silently` false, `story_view_mode` "ask" | "incognito" | "open" (по умолчанию "ask", оба старых значения `ask_before_story` переходят в "ask")
+  `offline_after_online` false, `read_after_reply` true, `schedule_messages` false, `read_after_reaction` false, `read_after_poll` false,
+  `silent_mode` "never" | "ghost" | "always" (по умолчанию "never", при отсутствии ключа старый `send_silently` true означает "ghost"), `story_view_mode` "ask" | "incognito" | "open" (по умолчанию "ask", оба старых значения `ask_before_story` переходят в "ask")
   (призрак выключен: перед чужой историей спросить «Включить призрака / Открыть так / Отмена»).
   Флаги `hide_*` действуют только при `enabled`.
+- На верхнем уровне `show_ghost_status` false и `exclusions` {}. Ключ исключения — строка «ID аккаунта/PeerId», значение — объект с полями `read` и `typing`. Каждое поле принимает "default" (настройка аккаунта), "never" (не отправлять) или "always" (отправлять). Пустое поле равнозначно "default". Для PeerId macOS использует десятичное представление Telegram Desktop с типом диалога.
+- Стикеры. `recent_stickers_limit` 30 | 100 | 200 | 0 (по умолчанию 200, 0 снимает ограничение), `only_added_stickers` false, `hide_greeting_sticker` false.
 
 ## Качество кружков (Android)
 Просьба владельца: максимально улучшить качество. Код: `org/telegram/utils/recorder/round/`.
