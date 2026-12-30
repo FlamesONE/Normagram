@@ -136,10 +136,10 @@ public final class MemoPanel extends BaseFragment {
         add(cell, () -> presentFragment(new MemoPanel(label)));
     }
 
-    private void home() {
+    private void updateButton(String tag) {
         var update = new android.widget.Button(list.getContext());
         update.setAllCaps(false);
-        update.setText(getString(R.string.NormaReleases) + "  ·  Normagram " + Releases.VERSION);
+        update.setText(getString(R.string.NormaReleases) + "  ·  Normagram " + tag);
         update.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
         update.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(12),
                 getThemedColor(Theme.key_featuredStickers_addButton),
@@ -149,6 +149,11 @@ public final class MemoPanel extends BaseFragment {
         int gap = AndroidUtilities.dp(12);
         layout.setMargins(gap, gap, gap, gap);
         list.addView(update, layout);
+    }
+
+    private void home() {
+        String tag = Releases.available(list.getContext());
+        if (!tag.isEmpty()) updateButton(tag);
         var ghost=new NotificationsCheckCell(list.getContext(),21,64,true,getResourceProvider());
         ghost.setTextAndValueAndIconAndCheck(getString(R.string.NormaGhost),getString(R.string.NormaGhostHint),
                 R.drawable.norma_ghost,Ghost.enabled(currentAccount),0,false,true);
@@ -192,6 +197,7 @@ public final class MemoPanel extends BaseFragment {
                     }
                 }).setSearchFieldHint(getString(R.string.Search));
         scroll = new ScrollView(context);
+        Releases.observe(scroll, this::redraw);
         scroll.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -580,7 +586,10 @@ public final class MemoPanel extends BaseFragment {
                 if (android.os.Build.VERSION.SDK_INT >= 26 && !Push.works()) {
                     key="connection_notice";row(R.string.NormaConnection, getString(R.string.NormaChannel), () -> Push.channelSettings(getParentActivity()));
                 }
-                key="updates";row(R.string.NormaReleases, Releases.VERSION, () -> Releases.manual(getParentActivity()));
+                String tag = Releases.available(list.getContext());
+                if (!tag.isEmpty()) {
+                    key="updates";row(R.string.NormaReleases, tag, () -> Releases.manual(getParentActivity()));
+                }
                 if (!searchAll) info(R.string.NormaStateHint);
                 section(R.string.NormaVaultTitle);
                 key="vault_save";row(R.string.NormaVaultSave, null, vault::save);

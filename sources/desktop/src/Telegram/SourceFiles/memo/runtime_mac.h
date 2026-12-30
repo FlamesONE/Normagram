@@ -5,6 +5,39 @@
 #include <QtCore/QDir>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QLocale>
+#include <QtCore/QPointer>
+#include <QtGui/QAction>
+
+namespace {
+QPointer<QAction> updateAction;
+NSString *const kNormagramAvailableBuild = @"NormagramAvailableBuild";
+
+bool HasNewBuild() {
+	NSString *installed = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"];
+	return [NSUserDefaults.standardUserDefaults integerForKey:kNormagramAvailableBuild] > installed.integerValue;
+}
+
+void RecordBuild(NSInteger build) {
+	[NSUserDefaults.standardUserDefaults setInteger:build forKey:kNormagramAvailableBuild];
+	if (updateAction) updateAction->setVisible(HasNewBuild());
+}
+}
+
+@protocol NormagramUpdateItem
+@property (readonly) NSString *versionString;
+@end
+
+@interface NormagramReleaseObserver : NSObject
+@end
+
+@implementation NormagramReleaseObserver
+- (void)updater:(id)sender didFindValidUpdate:(id<NormagramUpdateItem>)item {
+	RecordBuild(item.versionString.integerValue);
+}
+- (void)updaterDidNotFindUpdate:(id)sender error:(NSError *)error {
+	RecordBuild(0);
+}
+@end
 
 @protocol NormagramSparkle
 - (instancetype)initWithUpdaterDelegate:(id)delegate userDriverDelegate:(id)driver;
@@ -23,7 +56,8 @@ void StartUpdater() {
 	NSString *path = [bundle.privateFrameworksPath stringByAppendingPathComponent:@"Sparkle.framework"];
 	if (![[NSBundle bundleWithPath:path] load]) return;
 	id controller = [NSClassFromString(@"SPUStandardUpdaterController") alloc];
-	updater = [controller initWithUpdaterDelegate:nil userDriverDelegate:nil];
+	static NormagramReleaseObserver *observer = [[NormagramReleaseObserver alloc] init];
+	updater = [controller initWithUpdaterDelegate:observer userDriverDelegate:nil];
 }
 
 bool ReadClient(const QByteArray &bytes) {
@@ -37,6 +71,11 @@ bool ReadClient(const QByteArray &bytes) {
 	return true;
 }
 } // namespace
+
+void BindUpdateAction(QAction *action) {
+	updateAction = action;
+	action->setVisible(updater && HasNewBuild());
+}
 
 void CheckForUpdates() {
 	if (updater) {

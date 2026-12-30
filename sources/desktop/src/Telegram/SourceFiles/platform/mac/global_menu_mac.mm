@@ -438,6 +438,7 @@ void Manager::buildAppleMenu(QMenu *main) {
 				: u"Update Normagram…"_q,
 			[] { Memo::CheckForUpdates(); });
 		update->setMenuRole(QAction::ApplicationSpecificRole);
+		Memo::BindUpdateAction(update);
 	}
 
 	main->addSeparator();

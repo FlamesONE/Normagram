@@ -87,7 +87,12 @@ public final class Setup extends Activity {
             if (BuildVars.APP_ID > 0) enter();
         });
         Button updates = new Button(this);
-        updates.setText(ru ? "Обновить" : "Update");
+        updates.setVisibility(android.view.View.GONE);
+        Releases.observe(updates, () -> {
+            String tag = Releases.available(this);
+            updates.setVisibility(tag.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            updates.setText((ru ? "Обновить до " : "Update to ") + tag);
+        });
         updates.setOnClickListener(v -> Releases.manual(this));
         list.addView(updates);
         setContentView(scroll);

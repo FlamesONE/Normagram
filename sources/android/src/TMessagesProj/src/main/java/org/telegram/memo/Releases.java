@@ -11,9 +11,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.1.2";
+    public static final String VERSION = "1.1.3";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
+    private static final String AVAILABLE = "available_android_release";
     private static final long DAY = 86400000L;
 
     static boolean newer(String tag) {
@@ -38,6 +39,27 @@ public final class Releases {
     private static final String APK = "Normagram-Android-arm64.apk";
     private static final String PUBLIC = "app.normagram.client";
     private static boolean checking;
+
+    static String available(android.content.Context context) {
+        String tag = context.getSharedPreferences("releases", 0).getString(AVAILABLE, "");
+        return newer(tag) ? tag : "";
+    }
+
+    // Keep an open settings screen in sync without holding a reference after detach.
+    static void observe(android.view.View view, Runnable refresh) {
+        var prefs = view.getContext().getSharedPreferences("releases", 0);
+        view.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            final android.content.SharedPreferences.OnSharedPreferenceChangeListener listener =
+                    (store, key) -> { if (AVAILABLE.equals(key)) refresh.run(); };
+            public void onViewAttachedToWindow(android.view.View v) {
+                prefs.registerOnSharedPreferenceChangeListener(listener);
+                refresh.run();
+            }
+            public void onViewDetachedFromWindow(android.view.View v) {
+                prefs.unregisterOnSharedPreferenceChangeListener(listener);
+            }
+        });
+    }
 
     public static void manual(Activity activity) {
         if (activity == null) return;
@@ -73,6 +95,7 @@ public final class Releases {
                 JSONObject release = metadata();
                 String tag = release.getString("tag_name");
                 if (!newer(tag) || release.optBoolean("prerelease") || release.optBoolean("draft")) {
+                    prefs.edit().remove(AVAILABLE).apply();
                     if (manual) feedback(activity, "Установлена последняя версия Normagram " + VERSION, "Normagram " + VERSION + " is up to date");
                     return;
                 }
@@ -84,6 +107,8 @@ public final class Releases {
                 for (int i=0; i<assets.length(); i++) {
                     var asset = assets.getJSONObject(i);
                     if (!APK.equals(asset.optString("name"))) continue;
+                    if (asset.optLong("size") <= 0 || !asset.optString("digest").matches("sha256:[a-f0-9]{64}")) continue;
+                    prefs.edit().putString(AVAILABLE, tag).apply();
                     var network = (android.net.ConnectivityManager) activity.getSystemService(Activity.CONNECTIVITY_SERVICE);
                     if (network.isActiveNetworkMetered()) {
                         prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
@@ -95,7 +120,7 @@ public final class Releases {
                     if (file != null) show(activity, tag, file);
                     return;
                 }
-                show(activity, tag, null);
+                prefs.edit().remove(AVAILABLE).apply();
             } catch (Exception ignored) {
                 if (manual) feedback(activity, "Не удалось проверить или загрузить обновление. Повторите позже.", "Could not check or download the update. Try again later.");
                 prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
