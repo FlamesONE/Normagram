@@ -43,6 +43,7 @@ cat >"$out/appcast.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
 <channel><title>Normagram</title>
+<sparkle:bundleIdentifier>app.normagram.desktop</sparkle:bundleIdentifier>
 <item><title>Normagram $version</title>
 <sparkle:version>$build</sparkle:version>
 <sparkle:shortVersionString>$version</sparkle:shortVersionString>

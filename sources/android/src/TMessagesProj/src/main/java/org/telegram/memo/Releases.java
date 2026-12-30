@@ -11,7 +11,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.1.0";
+    public static final String VERSION = "1.1.1";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
     private static final long DAY = 86400000L;
@@ -43,10 +43,23 @@ public final class Releases {
         if (checking || activity == null) return;
         activity.getSharedPreferences("releases",0).edit().remove(LAST).apply();
         android.widget.Toast.makeText(activity, "Normagram " + VERSION + " · GitHub", android.widget.Toast.LENGTH_SHORT).show();
-        check(activity);
+        check(activity, true);
     }
 
     public static void check(Activity activity) {
+        check(activity, false);
+    }
+
+    private static void feedback(Activity activity, String ru, String en) {
+        activity.runOnUiThread(() -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                String text = java.util.Locale.getDefault().getLanguage().equals("ru") ? ru : en;
+                android.widget.Toast.makeText(activity, text, android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private static void check(Activity activity, boolean manual) {
         var prefs = activity.getSharedPreferences("releases", 0);
         long now = System.currentTimeMillis();
         long age = now - prefs.getLong(LAST, 0);
@@ -58,7 +71,10 @@ public final class Releases {
             try {
                 JSONObject release = metadata();
                 String tag = release.getString("tag_name");
-                if (!newer(tag) || release.optBoolean("prerelease") || release.optBoolean("draft")) return;
+                if (!newer(tag) || release.optBoolean("prerelease") || release.optBoolean("draft")) {
+                    if (manual) feedback(activity, "Установлена последняя версия Normagram " + VERSION, "Normagram " + VERSION + " is up to date");
+                    return;
+                }
                 if (!PUBLIC.equals(activity.getPackageName())) {
                     show(activity, tag, null);
                     return;
@@ -73,12 +89,14 @@ public final class Releases {
                         show(activity, tag, null);
                         return;
                     }
+                    if (manual) feedback(activity, "Загружаю Normagram " + tag, "Downloading Normagram " + tag);
                     var file = download(activity, tag, asset);
                     if (file != null) show(activity, tag, file);
                     return;
                 }
                 show(activity, tag, null);
             } catch (Exception ignored) {
+                if (manual) feedback(activity, "Не удалось проверить или загрузить обновление. Повторите позже.", "Could not check or download the update. Try again later.");
                 prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
             } finally {
                 activity.runOnUiThread(() -> checking = false);
