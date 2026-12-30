@@ -895,6 +895,6 @@
     <string name="NormaDeliveryOwn">Своё соединение</string>
     <string name="NormaConnection">Ждёт новые сообщения</string>
     <string name="NormaChannel">Служебное уведомление</string>
-    <string name="NormaReleases">Релизы Normagram</string>
+    <string name="NormaReleases">Обновить</string>
     <string name="NormaAvailable">Доступна новая версия Normagram</string>
 </resources>

@@ -137,6 +137,18 @@ public final class MemoPanel extends BaseFragment {
     }
 
     private void home() {
+        var update = new android.widget.Button(list.getContext());
+        update.setAllCaps(false);
+        update.setText(getString(R.string.NormaReleases) + "  ·  Normagram " + Releases.VERSION);
+        update.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
+        update.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(12),
+                getThemedColor(Theme.key_featuredStickers_addButton),
+                getThemedColor(Theme.key_featuredStickers_addButtonPressed)));
+        update.setOnClickListener(v -> Releases.manual(getParentActivity()));
+        var layout = new android.widget.LinearLayout.LayoutParams(-1, -2);
+        int gap = AndroidUtilities.dp(12);
+        layout.setMargins(gap, gap, gap, gap);
+        list.addView(update, layout);
         var ghost=new NotificationsCheckCell(list.getContext(),21,64,true,getResourceProvider());
         ghost.setTextAndValueAndIconAndCheck(getString(R.string.NormaGhost),getString(R.string.NormaGhostHint),
                 R.drawable.norma_ghost,Ghost.enabled(currentAccount),0,false,true);

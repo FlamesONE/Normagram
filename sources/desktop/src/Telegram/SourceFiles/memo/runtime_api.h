@@ -3,6 +3,7 @@
 namespace Memo {
 #ifdef Q_OS_MACOS
 bool PrepareClient();
+void CheckForUpdates();
 int ClientId();
 const char *ClientHash();
 #else

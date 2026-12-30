@@ -87,7 +87,7 @@ public final class Setup extends Activity {
             if (BuildVars.APP_ID > 0) enter();
         });
         Button updates = new Button(this);
-        updates.setText(ru ? "Проверить обновления" : "Check for updates");
+        updates.setText(ru ? "Обновить" : "Update");
         updates.setOnClickListener(v -> Releases.manual(this));
         list.addView(updates);
         setContentView(scroll);

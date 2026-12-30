@@ -12796,6 +12796,6 @@
     <string name="NormaDeliveryOwn">Own connection</string>
     <string name="NormaConnection">Waiting for new messages</string>
     <string name="NormaChannel">Service notification</string>
-    <string name="NormaReleases">Normagram releases</string>
+    <string name="NormaReleases">Update</string>
     <string name="NormaAvailable">A new version of Normagram is available</string>
 </resources>

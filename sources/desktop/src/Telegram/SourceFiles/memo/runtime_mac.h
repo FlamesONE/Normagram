@@ -38,6 +38,14 @@ bool ReadClient(const QByteArray &bytes) {
 }
 } // namespace
 
+void CheckForUpdates() {
+	if (updater) {
+		[updater checkForUpdates:nil];
+	} else {
+		[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/FlamesONE/Normagram/releases/latest"]];
+	}
+}
+
 int ClientId() { return clientId; }
 const char *ClientHash() { return clientHash.constData(); }
 

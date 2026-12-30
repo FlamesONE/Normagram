@@ -11,7 +11,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.1.1";
+    public static final String VERSION = "1.1.2";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
     private static final long DAY = 86400000L;
@@ -40,9 +40,10 @@ public final class Releases {
     private static boolean checking;
 
     public static void manual(Activity activity) {
-        if (checking || activity == null) return;
+        if (activity == null) return;
+        if (checking) { feedback(activity, "Идёт проверка обновлений…", "Checking for updates…"); return; }
         activity.getSharedPreferences("releases",0).edit().remove(LAST).apply();
-        android.widget.Toast.makeText(activity, "Normagram " + VERSION + " · GitHub", android.widget.Toast.LENGTH_SHORT).show();
+        feedback(activity, "Проверяю обновления…", "Checking for updates…");
         check(activity, true);
     }
 
@@ -187,7 +188,7 @@ public final class Releases {
                     .setMessage(apk == null ? (ru ? "Открыть страницу релиза?" : "Open release page?")
                             : (ru ? "Обновление загружено и подпись проверена." : "Downloaded and signature verified."))
                     .setNegativeButton(android.R.string.cancel,null)
-                    .setPositiveButton(android.R.string.ok,(d,i) -> {
+                    .setPositiveButton(ru ? "Обновить" : "Update",(d,i) -> {
                         if (apk == null) open(a);
                         else if (android.os.Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
                             a.getSharedPreferences("releases",0).edit().remove(LAST).apply();

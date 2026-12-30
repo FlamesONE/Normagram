@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "platform/mac/global_menu_mac.h"
 #include "memo/options.h"
+#include "memo/runtime_api.h"
+#include <QtCore/QLocale>
 
 #include "core/application.h"
 #include "core/sandbox.h"
@@ -430,6 +432,12 @@ void Manager::buildAppleMenu(QMenu *main) {
 			u"About "_q + Memo::AppTitle(),
 			std::move(callback));
 		_about->setMenuRole(QAction::AboutQtRole);
+		const auto update = main->addAction(
+			QLocale::system().language() == QLocale::Russian
+				? u"Обновить Normagram…"_q
+				: u"Update Normagram…"_q,
+			[] { Memo::CheckForUpdates(); });
+		update->setMenuRole(QAction::ApplicationSpecificRole);
 	}
 
 	main->addSeparator();
