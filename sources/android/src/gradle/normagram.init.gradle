@@ -1,0 +1,34 @@
+beforeProject { project ->
+    project.pluginManager.withPlugin('com.android.library') {
+        project.androidComponents.finalizeDsl { dsl ->
+            dsl.ndkVersion = '27.2.12479018'
+            dsl.defaultConfig.ndk.abiFilters.clear()
+            dsl.defaultConfig.ndk.abiFilters.add('arm64-v8a')
+        }
+    }
+}
+
+if (startParameter.projectProperties.containsKey('normagramOptimized')) {
+    projectsEvaluated {
+        // The test APK loads first and must not shadow the app with a trimmed j$ library.
+        rootProject.findProject(':TMessagesProj_App')?.tasks?.named('l8DexDesugarLibAfatDebugAndroidTest') {
+            keepRulesConfigurations.add('-keep class j$.** { *; }')
+        }
+    }
+    beforeProject { project ->
+        if (project.path == ':TMessagesProj_App') project.pluginManager.withPlugin('com.android.application') {
+            project.androidComponents.finalizeDsl { dsl ->
+                dsl.buildTypes.debug.debuggable = false
+                dsl.buildTypes.debug.jniDebuggable = false
+            }
+        }
+        if (project.path == ':TMessagesProj') {
+            project.pluginManager.withPlugin('com.android.library') {
+                project.androidComponents.finalizeDsl { dsl ->
+                    dsl.buildTypes.debug.buildConfigField 'boolean', 'DEBUG_VERSION', 'false'
+                    dsl.buildTypes.debug.buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
+                }
+            }
+        }
+    }
+}

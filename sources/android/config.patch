@@ -1,0 +1,79 @@
+diff --git a/TMessagesProj/config/debug/AndroidManifest.xml b/TMessagesProj/config/debug/AndroidManifest.xml
+index bd5fe41..0de84cb 100644
+--- a/TMessagesProj/config/debug/AndroidManifest.xml
++++ b/TMessagesProj/config/debug/AndroidManifest.xml
+@@ -23,2 +23,2 @@
+-        android:icon="@mipmap/ic_launcher"
+-        android:roundIcon="@mipmap/ic_launcher_round"
++        android:icon="@drawable/norma_launcher"
++        android:roundIcon="@drawable/norma_launcher"
+@@ -35,6 +35,2 @@
+-        <service
+-            android:name="org.telegram.messenger.GcmPushListenerService" android:exported="true">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+-            </intent-filter>
+-        </service>
++        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" tools:node="remove"/>
++        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
+diff --git a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
+index 6f23df2..e225c22 100644
+--- a/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
++++ b/TMessagesProj/config/debug/AndroidManifest_SDK23.xml
+@@ -30,2 +30,2 @@
+-        android:icon="@mipmap/ic_launcher"
+-        android:roundIcon="@mipmap/ic_launcher_round"
++        android:icon="@drawable/norma_launcher"
++        android:roundIcon="@drawable/norma_launcher"
+@@ -42,6 +42,2 @@
+-        <service
+-            android:name="org.telegram.messenger.GcmPushListenerService" android:exported="true">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+-            </intent-filter>
+-        </service>
++        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" tools:node="remove"/>
++        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
+@@ -69,0 +66,8 @@
++        <service
++            android:name="org.telegram.messenger.GcmPushListenerService"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="com.google.firebase.MESSAGING_EVENT" />
++            </intent-filter>
++        </service>
++
+diff --git a/TMessagesProj/config/release/AndroidManifest.xml b/TMessagesProj/config/release/AndroidManifest.xml
+index 970518a..8b42432 100644
+--- a/TMessagesProj/config/release/AndroidManifest.xml
++++ b/TMessagesProj/config/release/AndroidManifest.xml
+@@ -23,2 +23,2 @@
+-        android:icon="@mipmap/ic_launcher"
+-        android:roundIcon="@mipmap/ic_launcher_round"
++        android:icon="@drawable/norma_launcher"
++        android:roundIcon="@drawable/norma_launcher"
+diff --git a/TMessagesProj/config/release/AndroidManifest_SDK23.xml b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
+index 4e250e0..bf14ea2 100644
+--- a/TMessagesProj/config/release/AndroidManifest_SDK23.xml
++++ b/TMessagesProj/config/release/AndroidManifest_SDK23.xml
+@@ -31,2 +31,2 @@
+-        android:icon="@mipmap/ic_launcher"
+-        android:roundIcon="@mipmap/ic_launcher_round"
++        android:icon="@drawable/norma_launcher"
++        android:roundIcon="@drawable/norma_launcher"
+diff --git a/TMessagesProj/config/release/AndroidManifest_standalone.xml b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+index 53e0fa7..42c902a 100644
+--- a/TMessagesProj/config/release/AndroidManifest_standalone.xml
++++ b/TMessagesProj/config/release/AndroidManifest_standalone.xml
+@@ -37,2 +37,2 @@
+-        android:icon="@mipmap/ic_launcher_sa"
+-        android:roundIcon="@mipmap/ic_launcher_sa"
++        android:icon="@drawable/norma_launcher_sa"
++        android:roundIcon="@drawable/norma_launcher_sa"
+diff --git a/gradle.properties b/gradle.properties
+index bc4d48b..68c7970 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -18 +18 @@ APP_VERSION_NAME=13.4.6
+-APP_PACKAGE=org.telegram.messenger
++APP_PACKAGE=app.normagram.android

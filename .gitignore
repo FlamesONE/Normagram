@@ -1,5 +1,5 @@
-desktop/
-android/
+/desktop/
+/android/
 reference/
 Libraries/
 ThirdParty/
@@ -9,3 +9,11 @@ prepare.log
 *.apk
 build-mac.log
 build-libs.log
+
+/android-tools/
+*.log
+*.keystore
+*.jks
+.env*
+local.properties
+__pycache__/

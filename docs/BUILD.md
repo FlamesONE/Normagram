@@ -1,0 +1,50 @@
+# Сборка Normagram
+
+Понадобятся Git, Python 3 и доступ к GitHub. Все команды начинаются в корне репозитория. Выполните [восстановление исходников](../README.md#start) для выбранной платформы в чистом каталоге. Существующие рабочие копии скрипт не перезаписывает.
+
+## Ключи Telegram
+
+Получите собственные параметры на [my.telegram.org](https://my.telegram.org/apps). Создайте файл `secrets/telegram-api.properties` и замените оба значения.
+
+```properties
+TELEGRAM_API_ID=ваш_числовой_id
+TELEGRAM_API_HASH=ваш_хеш_из_32_символов
+```
+
+Файл общий для обеих платформ. Держите его и собранные приложения с вашими параметрами вне Git.
+
+## Android
+
+Используйте JDK 21, Android SDK 36, Build Tools 36.0.0 и NDK 27.2.12479018. Задайте `ANDROID_HOME` и `JAVA_HOME`.
+
+```sh
+cd android
+./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized :TMessagesProj_App:assembleAfatDebug
+```
+
+APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/debug/app.apk`. Это локальная тестовая сборка.
+
+## macOS
+
+Для Apple Silicon установите Xcode, CMake и зависимости из [инструкции Telegram Desktop](https://github.com/telegramdesktop/tdesktop/blob/be80088b699f1e9e3f1a1c1f9cc7302d97978441/docs/building-mac.md). Запускайте подготовку из корня проекта, чтобы библиотеки лежали рядом с `desktop`.
+
+```sh
+./desktop/Telegram/build/prepare/mac.sh
+./scripts/build-mac.sh
+```
+
+Результат — `desktop/out/Release/Normagram.app`.
+
+## Как обновить исходники в Git
+
+В `sources` хранятся новые и изменённые файлы целиком. Изменения конфигурации Android вынесены в отдельный патч без соседних строк с ключами. В каждом `version.json` записаны базовый коммит, локальный коммит и контрольный хеш дерева.
+
+После восстановления изменения уже добавлены в индекс вложенного репозитория. Зафиксируйте их и свою работу внутри него. Затем из корня выполните экспорт для нужной платформы.
+
+```sh
+python3 scripts/sources.py export android
+git add sources/android
+git diff --cached --stat
+```
+
+Для macOS замените `android` на `desktop`. Экспорт перезаписывает сгенерированный каталог платформы и останавливается при удалениях или символьных ссылках. Правьте файлы во вложенной рабочей копии. Перед отправкой проверьте изменения на наличие секретов.
