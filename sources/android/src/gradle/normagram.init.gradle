@@ -20,6 +20,9 @@ if (startParameter.projectProperties.containsKey('normagramOptimized')) {
             project.androidComponents.finalizeDsl { dsl ->
                 dsl.buildTypes.debug.debuggable = false
                 dsl.buildTypes.debug.jniDebuggable = false
+                dsl.buildTypes.debug.minifyEnabled = true
+                dsl.buildTypes.debug.shrinkResources = true
+                dsl.buildTypes.debug.proguardFiles.add(rootProject.file('gradle/normagram.pro'))
             }
         }
         if (project.path == ':TMessagesProj') {

@@ -49,6 +49,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     implementation 'com.google.re2j:re2j:1.9'
     implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
     // Used directly (MutableIntList etc.). Since AGP 9 the compile classpath is no longer aligned
     // with the runtime one, so the version that ships in the APK has to be declared here.
     implementation 'androidx.collection:collection:1.4.2'

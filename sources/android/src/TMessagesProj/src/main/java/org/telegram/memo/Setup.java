@@ -16,7 +16,30 @@ public final class Setup extends Activity {
     private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "normagram-api"); }
 
     public static void load(Context context) {
-        if (BuildVars.APP_ID != 0 || !file(context).exists()) return;
+        // A public update replaces the APK and its embedded credentials.
+        // Keep any previously configured pair, including on a Friends install.
+        if (BuildVars.APP_ID > 0) {
+            File target = file(context);
+            if (!target.exists() && BuildVars.APP_HASH.matches("[a-fA-F0-9]{32}")) {
+                File pending = null;
+                try {
+                    pending = File.createTempFile("normagram-api-", ".tmp", target.getParentFile());
+                    try (var out = new DataOutputStream(new FileOutputStream(pending))) {
+                        out.writeInt(BuildVars.APP_ID);
+                        out.writeUTF(BuildVars.APP_HASH);
+                    }
+                    if (!target.exists() && !pending.renameTo(target)) {
+                        throw new IOException("Cannot commit API settings");
+                    }
+                } catch (IOException e) {
+                    android.util.Log.w("Normagram", "Cannot persist API settings for updates");
+                } finally {
+                    if (pending != null) pending.delete();
+                }
+            }
+            return;
+        }
+        if (!file(context).exists()) return;
         try (var in = new DataInputStream(new FileInputStream(file(context)))) {
             int id = in.readInt();
             String hash = in.readUTF();

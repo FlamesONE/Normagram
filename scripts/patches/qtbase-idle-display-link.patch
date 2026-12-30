@@ -1,0 +1,43 @@
+--- a/src/plugins/platforms/cocoa/qcocoascreen.h	2026-12-30 23:20:23
++++ b/src/plugins/platforms/cocoa/qcocoascreen.h	2026-12-30 23:20:23
+@@ -100,6 +100,8 @@
+     CFRunLoopSourceRef m_updateRunLoopSource = nullptr;
+     QAtomicInt m_pendingUpdateRequests;
+     QAtomicInt m_pendingDisplayLinkUpdates;
++    QAtomicInt m_displayLinkIdle;
++    int m_idleDisplayLinkCallbacks = 0; // Display link thread only.
+ 
+     void maybeStopDisplayLink();
+ 
+--- a/src/plugins/platforms/cocoa/qcocoascreen.mm	2026-12-30 23:20:23
++++ b/src/plugins/platforms/cocoa/qcocoascreen.mm	2026-12-30 23:20:23
+@@ -434,8 +434,16 @@
+             // need to signal the main thread.
+             qDeferredDebug(screenUpdates) << "; skipping signaling dispatch source";
+             m_pendingDisplayLinkUpdates = 0;
+-            return;
++
++            // Patched: a running display link wakes the process on every
++            // refresh. Stop it after a quiet spell, long enough to not pay
++            // the restart cost between the frames of an animation. Only the
++            // main thread stops it, as requestUpdate() starts it from there.
++            if (++m_idleDisplayLinkCallbacks < 120)
++                return;
++            m_displayLinkIdle = 1;
+         }
++        m_idleDisplayLinkCallbacks = 0;
+ 
+         // Patched: marshal via a version-0 CFRunLoopSource instead of a GCD
+         // source on the main dispatch queue. The dispatch queue is only
+@@ -533,6 +541,11 @@
+ 
+         m_pendingUpdateRequests = pendingUpdateRequests;
+ 
++        if (m_displayLinkIdle.fetchAndStoreRelaxed(0) && !pendingUpdateRequests && m_displayLink) {
++            qCDebug(lcQpaScreenUpdates) << "Stopping idle display link for" << this;
++            CVDisplayLinkStop(m_displayLink);
++        }
++
+         if (const int missedUpdates = m_pendingDisplayLinkUpdates.fetchAndStoreRelaxed(0) - pendingUpdates) {
+             qCWarning(lcQpaScreenUpdates) << "main thread missed" << missedUpdates
+                 << "update(s) from display link during update request delivery";

@@ -22,6 +22,8 @@ cd android
 ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized :TMessagesProj_App:assembleAfatDebug
 ```
 
+Параметр `normagramOptimized` включает R8. Профиль `TMessagesProj_App/src/main/baseline-prof.txt` помогает Android заранее скомпилировать часто используемый код.
+
 APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/debug/app.apk`. Это локальная тестовая сборка.
 
 > **Подпись APK.** Вариант AfatDebug использует общедоступный ключ из базовых исходников Telegram. Любой владелец этого ключа может подписать совместимый APK. Для распространения используйте собственный закрытый ключ и отдельный идентификатор пакета. Переход на другой сертификат без совместимой цепочки подписи не обновит уже установленный APK. Сохраните локальную историю перед миграцией.
@@ -34,8 +36,13 @@ APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/d
 
 ```sh
 ./desktop/Telegram/build/prepare/mac.sh
+patch -d Libraries/qt_6.12.1/qtbase -p1 < scripts/patches/qtbase-idle-display-link.patch
+ninja -C Libraries/qt_6.12.1 qtbase/plugins/platforms/libqcocoa.a
+cp Libraries/qt_6.12.1/qtbase/plugins/platforms/libqcocoa.a Libraries/local/Qt-6.12.1/plugins/platforms/
 ./scripts/build-mac.sh
 ```
+
+Патч останавливает таймер экрана Qt, когда окну нечего перерисовывать. Без него приложение просыпается на каждый кадр монитора.
 
 Результат — `desktop/out/Release/Normagram.app`.
 
@@ -44,9 +51,9 @@ APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/d
 Храните материалы подписи в закрытом каталоге `secrets` вне Git. Для Android нужны `normagram.p12` с псевдонимом `normagram` и `signing.pass` с паролем хранилища и ключа. Для собственного форка измените пакет, адрес GitHub в Releases.java и URL ленты в public-mac.sh. Повышайте VERSION и код сборки при каждом выпуске.
 
 ```sh
-(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7423 :TMessagesProj_App:assembleAfatDebug)
+(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7430 :TMessagesProj_App:assembleAfatDebug)
 ./scripts/public-android.sh "$PWD/dist/android"
-./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.0 1101
+./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.7 1108
 ```
 
 Для Mac используйте [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) и пару EdDSA в формате Sparkle (`sparkle.key`, `sparkle.pub`). Подписанный appcast.xml и ZIP публикуйте вместе с APK, архивом исходников и SHA256SUMS. Закрытые ключи подписи сохраните для следующих версий.
