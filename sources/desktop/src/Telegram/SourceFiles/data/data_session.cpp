@@ -131,7 +131,7 @@ namespace {
 
 constexpr auto kNextForUpgradeGiftTimeout = 5 * crl::time(1000);
 constexpr auto kMaxServiceNotificationMessageSize = 4096;
-constexpr auto kUnloadHeavyPartsPages = 2;
+constexpr auto kUnloadHeavyPartsPages = Platform::IsMac() ? 1 : 2;
 
 using ViewElement = HistoryView::Element;
 
@@ -5558,6 +5558,22 @@ void Session::documentMessageRemoved(not_null<DocumentData*> document) {
 	}
 	if (document->loading()) {
 		document->cancel();
+	}
+}
+
+void Session::unloadHiddenHistoryMedia() {
+	// Unloading unregisters views and may synchronously rebuild other items.
+	auto views = std::vector<base::weak_ptr<ViewElement>>();
+	views.reserve(_heavyViewParts.size());
+	for (const auto &view : _heavyViewParts) {
+		if (view->context() == HistoryView::Context::History) {
+			views.push_back(base::make_weak(view.get()));
+		}
+	}
+	for (const auto &weak : views) {
+		if (const auto view = weak.get()) {
+			view->unloadHeavyPart();
+		}
 	}
 }
 

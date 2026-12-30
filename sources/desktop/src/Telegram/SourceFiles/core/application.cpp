@@ -118,6 +118,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QMimeDatabase>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
+#ifdef Q_OS_MACOS
+#include <QtGui/QPixmapCache>
+#include <QtGui/QWindow>
+#include <malloc/malloc.h>
+#endif
 
 #include <ksandbox.h>
 
@@ -126,6 +131,9 @@ namespace {
 
 constexpr auto kQuitPreventTimeoutMs = crl::time(1500);
 constexpr auto kAutoLockTimeoutLateMs = crl::time(3000);
+#ifdef Q_OS_MACOS
+constexpr auto kTrimMemoryDelay = crl::time(12000);
+#endif
 constexpr auto kResetSpoilerCacheTimeout = 60 * crl::time(1000);
 constexpr auto kEnterGuardQuiet = crl::time(1500);
 constexpr auto kEnterGuardWaitFocus = 10 * crl::time(1000);
@@ -167,6 +175,9 @@ const char kOptionSkipUrlSchemeRegister[] = "skip-url-scheme-register";
 
 struct Application::Private {
 	base::Timer quitTimer;
+#ifdef Q_OS_MACOS
+	base::Timer trimMemory;
+#endif
 	UiIntegration uiIntegration;
 	Settings settings;
 	Stickers::EmojiImages emojiImages;
@@ -448,6 +459,33 @@ void Application::run() {
 		}
 	}, _lifetime);
 
+#ifdef Q_OS_MACOS
+	_private->trimMemory.setCallback([=] {
+		if (!_domain->started() || Quitting()) {
+			return;
+		}
+		auto visible = false;
+		enumerateWindows([&](not_null<Window::Controller*> window) {
+			const auto widget = window->widget();
+			const auto handle = widget->windowHandle();
+			visible |= widget->isVisible() && !widget->isMinimized()
+				&& (!handle || handle->isExposed());
+		});
+		if (visible && QGuiApplication::applicationState() == Qt::ApplicationActive) {
+			return;
+		}
+		if (!visible) {
+			for (const auto &[index, account] : _domain->accounts()) {
+				if (const auto session = account->maybeSession()) {
+					session->data().unloadHiddenHistoryMedia();
+				}
+			}
+			QPixmapCache::clear();
+		}
+		// Reclaim unused allocator pages off the UI thread, once per idle spell.
+		crl::async([] { malloc_zone_pressure_relief(nullptr, 0); });
+	});
+#endif
 	QCoreApplication::instance()->installEventFilter(this);
 
 	appDeactivatedValue(
@@ -743,6 +781,17 @@ auto Application::mediaViewShownChanges() const
 }
 
 bool Application::eventFilter(QObject *object, QEvent *e) {
+#ifdef Q_OS_MACOS
+	if ((e->type() == QEvent::Hide || e->type() == QEvent::WindowStateChange)
+			&& object->isWidgetType() && static_cast<QWidget*>(object)->isWindow()) {
+		for (const auto &window : ranges::views::values(_windows)) {
+			if (window->widget() == object) {
+				_private->trimMemory.callOnce(kTrimMemoryDelay);
+				break;
+			}
+		}
+	}
+#endif
 	switch (e->type()) {
 	case QEvent::KeyPress: {
 		updateNonIdle();
@@ -1106,6 +1155,9 @@ void Application::checkLocalTime() {
 }
 
 void Application::handleAppActivated() {
+#ifdef Q_OS_MACOS
+	_private->trimMemory.cancel();
+#endif
 	_resetSpoilerCacheTimer.cancel();
 	checkLocalTime();
 	if (_lastActiveWindow) {
@@ -1114,6 +1166,9 @@ void Application::handleAppActivated() {
 }
 
 void Application::handleAppDeactivated() {
+#ifdef Q_OS_MACOS
+	_private->trimMemory.callOnce(kTrimMemoryDelay);
+#endif
 	enumerateWindows([&](not_null<Window::Controller*> w) {
 		w->updateIsActiveBlur();
 	});
