@@ -46,7 +46,7 @@ APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/d
 ```sh
 (cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7423 :TMessagesProj_App:assembleAfatDebug)
 ./scripts/public-android.sh "$PWD/dist/android"
-./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.0 1100
+./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.0 1101
 ```
 
 Для Mac используйте [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) и пару EdDSA в формате Sparkle (`sparkle.key`, `sparkle.pub`). Подписанный appcast.xml и ZIP публикуйте вместе с APK, архивом исходников и SHA256SUMS. Закрытые ключи подписи сохраните для следующих версий.

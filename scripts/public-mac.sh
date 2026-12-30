@@ -30,6 +30,7 @@ plutil -replace SUPublicEDKey -string "$(cat "$root/secrets/sparkle.pub")" "$pli
 plutil -replace SUEnableAutomaticChecks -bool YES "$plist"
 plutil -replace SUAutomaticallyUpdate -bool YES "$plist"
 plutil -replace SUScheduledCheckInterval -integer 86400 "$plist"
+plutil -replace SUVerifyUpdateBeforeExtraction -bool YES "$plist"
 plutil -replace SURequireSignedFeed -bool YES "$plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
