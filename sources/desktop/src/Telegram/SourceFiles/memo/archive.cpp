@@ -400,6 +400,21 @@ void Remember(HistoryItem *item, bool initial) {
 			}
 		}
 	}
+	if (Preferences().saveDeleted && item->history()->peer->isMegagroup()
+			&& !item->ttlDestroyAt() && !item->isService() && item->replyToTop()) {
+		const auto root = item->history()->owner().message(item->history()->peer->id, item->replyToTop());
+		const auto forwarded = root && root->isDiscussionPost() ? root->Get<HistoryMessageForwarded>() : nullptr;
+		if (forwarded && forwarded->savedFromPeer && forwarded->savedFromMsgId
+				&& !ChatFlag(forwarded->savedFromPeer, "disabled")
+				&& !ChatFlag(item->history()->peer, "disabled")) {
+			const auto post = Key{ key.account, Id(forwarded->savedFromPeer->id.value), Id(forwarded->savedFromMsgId.bare) };
+			const auto body = item->originalText().text;
+			Database().saveComment(post, { key, row.date, Encode({
+				{ u"name"_q, item->from()->name() },
+				{ u"text"_q, body.isEmpty() ? item->notificationText().text : body },
+			}) });
+		}
+	}
 	Database().cache(row);
 	ScheduleFlush();
 }

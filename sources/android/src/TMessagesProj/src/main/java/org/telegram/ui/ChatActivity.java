@@ -21992,6 +21992,7 @@ public class ChatActivity extends BaseFragment implements
         }
         ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
         final int liveCount = args.length > 15 ? (int) args[15] : messArr.size();
+        if (isComments) org.telegram.memo.PostComments.capture(currentAccount, replyOriginalChat, replyOriginalMessageId, dialog_id, threadMessageId, messArr);
         layOutWidgetsForSideMenu(messArr);
 
         boolean universalNotify = false;
@@ -23483,6 +23484,7 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
                 if (!scheduled) {
+                    if (isComments) org.telegram.memo.PostComments.capture(currentAccount, replyOriginalChat, replyOriginalMessageId, dialog_id, threadMessageId, arr);
                     invalidatePaidMessagesPriceOnIncoming(arr);
                 }
                 org.telegram.memo.MemoFilter.live(currentAccount, arr, filtered -> {
@@ -23947,6 +23949,7 @@ public class ChatActivity extends BaseFragment implements
                 messagesDict[0].remove(msgId);
                 messagesDict[0].put(newMsgId, obj);
                 obj.messageOwner.id = newMsgId;
+                if (isComments) org.telegram.memo.PostComments.capture(currentAccount, replyOriginalChat, replyOriginalMessageId, dialog_id, threadMessageId, java.util.Collections.singletonList(obj));
                 obj.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
                 obj.forceUpdate = mediaUpdated;
                 obj.onWidgetMessageSent(msgId);
@@ -24844,6 +24847,7 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == NotificationCenter.replaceMessagesObjects) {
             long did = (long) args[0];
             final ArrayList<MessageObject> messageObjects = (ArrayList<MessageObject>) args[1];
+            if (isComments) org.telegram.memo.PostComments.capture(currentAccount, replyOriginalChat, replyOriginalMessageId, dialog_id, threadMessageId, messageObjects);
             if (replyingMessageObject != null) {
                 for (int i = 0; i < messageObjects.size(); ++i) {
                     MessageObject messageObject = messageObjects.get(i);
@@ -43940,6 +43944,10 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 maxReadId = -1;
                 linkedChatId = 0;
+            }
+            if (message.memoDeleted) {
+                org.telegram.memo.PostComments.open(ChatActivity.this, message);
+                return;
             }
             openDiscussionMessageChat(currentChat.id, message, message.getId(), linkedChatId, maxReadId, 0, null);
         }

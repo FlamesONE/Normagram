@@ -897,4 +897,5 @@
     <string name="NormaChannel">Служебное уведомление</string>
     <string name="NormaReleases">Обновить</string>
     <string name="NormaAvailable">Доступна новая версия Normagram</string>
+    <string name="NormaSavedComments">Сохранённые комментарии</string>
 </resources>

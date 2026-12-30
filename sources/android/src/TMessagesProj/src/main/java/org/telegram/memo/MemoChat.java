@@ -241,6 +241,7 @@ public final class MemoChat {
         int slot=chat.getCurrentAccount();
         MemoStore.Key key=new MemoStore.Key(Memo.account(slot),obj.getDialogId(),obj.getId());
         chat.getMessagesStorage().getStorageQueue().postRunnable(()->{
+            boolean comments=Memo.read(db->PostComments.has(db,key),false);
             int count=Memo.read(db->db.counts(key.account(),key.dialog(),key.id(),key.id()).getOrDefault(key.id(),0),0);
             AndroidUtilities.runOnUIThread(()->{
                 if (chat.getParentActivity()==null || Memo.account(slot)!=key.account()) return;
@@ -249,6 +250,10 @@ public final class MemoChat {
                 if (count>0) {
                     labels.add(EditSheet.title(count));
                     actions.add(()->EditSheet.open(chat,obj));
+                }
+                if (comments) {
+                    labels.add(PostComments.title());
+                    actions.add(() -> PostComments.open(chat,obj));
                 }
                 ArchivedActions.add(chat,obj,key,labels,actions);
                 labels.add(getString(R.string.NormaMessageTools));

@@ -18,6 +18,7 @@ QString Plural(qint64 count, const char *key) {
 
 QString Text(const char *key) {
 	static const auto strings = std::map<std::string_view, std::pair<QString, QString>>{
+		{ "saved_comments", { u"Сохранённые комментарии"_q, u"Saved comments"_q } },
 		{ "welcome", { u"Войдите в свой аккаунт Telegram."_q, u"Sign in to your Telegram account."_q } },
 		{ "client", { u"Независимый клиент на основе Telegram API."_q, u"An independent client built with the Telegram API."_q } },
 		{ "open_story", { u"Смотреть инкогнито?"_q, u"View incognito?"_q } },

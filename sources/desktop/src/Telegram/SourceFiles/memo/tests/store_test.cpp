@@ -114,6 +114,11 @@ int main() {
 	{
 		auto db = Store(path, log);
 		assert(db.ready());
+		assert(db.saveComment(key, { {1, 77, 5}, 84, "initial" }));
+		assert(db.saveComment(key, { {1, 77, 5}, 84, "edited" }));
+		assert(db.saveComment(key, { {1, 77, 4}, 81, "first" }));
+		assert(!db.saveComment(key, { {2, 77, 4}, 81, "wrong account" }));
+		assert(db.comments({2,4,12}).empty() && db.comments({1,5,12}).empty());
 		assert(db.deleted({ key, 80, {} }));
 		assert(sqlite3_exec(db.connection(),
 			"INSERT INTO local_chats VALUES(1,4,'Robin',1),(2,4,'Other',0)",
@@ -141,6 +146,9 @@ int main() {
 	}
 	{
 		auto db = Store(path, log);
+		const auto comments = db.comments(key);
+		assert(comments.size() == 2 && comments.front().payload == "first");
+		assert(comments.back().payload == "edited" && comments.back().key.peer == 77);
 		const auto rows = db.page(key, 12);
 		assert(rows.size() == 1 && rows.front().payload.empty());
 		assert(db.page({ 2, 4, 12 }, 12).front().payload == "other");
@@ -162,6 +170,7 @@ int main() {
 		assert(db.byMessage(1, 12).front().key.peer == 4);
 		assert(db.discardDates(key, 80, 80) && db.cached(key, 12).empty());
 		assert(db.remove(key) && db.page(key, 12).empty());
+		assert(db.comments(key).empty());
 		assert(db.versions(key).empty() && db.cached(key, 12).empty());
 		assert(db.deleted({ { 1, 5, 13 }, 90, "tie" }));
 		const auto first = db.browse(1, 0, {}, 1);
@@ -174,7 +183,11 @@ int main() {
 		assert(db.archiveBytes(2) == 5);
 		assert(db.edit({ { 3, 4, 12 }, 94, "alone" }));
 		assert(db.archiveBytes(3) == 5);
+		for (int i = 1; i <= 55; ++i) assert(db.saveComment(key, { {1,77,i}, 80, "x" }));
+		assert(db.comments(key).size() == 41 && db.comments(key,40).size() == 15);
+		assert(db.archiveBytes(1) == 73);
 		assert(db.clearArchive(1));
+		assert(db.comments(key).empty());
 		assert(db.archiveBytes(1) == 0 && db.versions(key).empty());
 		assert(db.browse(2, 0, {}, 1).front().payload == "other");
 		assert(errors.empty());

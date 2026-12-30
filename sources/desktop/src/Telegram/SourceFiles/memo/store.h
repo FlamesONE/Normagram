@@ -41,6 +41,8 @@ public:
 	[[nodiscard]] Id archiveBytes(Id account);
 	bool clearArchive(Id account);
 	bool remove(const Key &key);
+	bool saveComment(Key post, const Record &comment);
+	std::vector<Record> comments(Key post, Id offset = 0);
 	bool deleted(const Record &record);
 	bool updatePayload(const Record &record);
 	bool edit(const Record &record);

@@ -55,8 +55,8 @@ final class MemoStore implements AutoCloseable {
     }
 
     private void migrate() {
-        if (db.getVersion() > 9) throw new SQLiteException("Unsupported memo database version");
-        if (db.getVersion() == 9) return;
+        if (db.getVersion() > 10) throw new SQLiteException("Unsupported memo database version");
+        if (db.getVersion() == 10) return;
         db.beginTransaction();
         try {
             if (db.getVersion() == 0) {
@@ -99,10 +99,12 @@ final class MemoStore implements AutoCloseable {
             }
             db.execSQL("CREATE TABLE IF NOT EXISTS chat_copies(account INTEGER NOT NULL, peer INTEGER NOT NULL, title TEXT NOT NULL, stamp INTEGER NOT NULL, state TEXT NOT NULL, mode TEXT NOT NULL, protected INTEGER NOT NULL, expected INTEGER NOT NULL, cursor INTEGER NOT NULL, PRIMARY KEY(account,peer))");
             db.execSQL("CREATE TABLE IF NOT EXISTS chat_copy_items(account INTEGER NOT NULL, peer INTEGER NOT NULL, mid INTEGER NOT NULL, stamp INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(account,peer,mid))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS post_comments(account INTEGER,dialog INTEGER,mid INTEGER,discussion INTEGER,cid INTEGER,stamp INTEGER,author TEXT,body TEXT,edited INTEGER,PRIMARY KEY(account,dialog,mid,discussion,cid))");
             db.execSQL("CREATE TABLE IF NOT EXISTS message_notes(account INTEGER NOT NULL,dialog INTEGER NOT NULL,mid INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',remind_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account,dialog,mid))");
             db.execSQL("CREATE INDEX IF NOT EXISTS pending_notes ON message_notes(remind_at)");
-            db.execSQL("ALTER TABLE edit_versions ADD COLUMN origin TEXT");
-            db.setVersion(9);
+            db.execSQL("CREATE INDEX IF NOT EXISTS comment_order ON post_comments(account,dialog,mid,stamp,cid,discussion)");
+            if (db.getVersion()<9) db.execSQL("ALTER TABLE edit_versions ADD COLUMN origin TEXT");
+            db.setVersion(10);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -381,6 +383,7 @@ final class MemoStore implements AutoCloseable {
     void remove(Key key) {
         db.beginTransaction();
         try {
+            db.delete("post_comments", MATCH, key.args());
             db.delete("deleted", MATCH, key.args());
             db.delete("viewed",MATCH,key.args());
             ArchivePreview.invalidate(key);

@@ -508,6 +508,24 @@ bool ExclusiveMenu(HistoryItem *item) {
 	return item && (Original(item) || LookupCopy(item) || Once::Retained(item) || ProtectedSource(item));
 }
 
+void ShowComments(Key key, int offset = 0) {
+	const auto rows = Database().comments(key, offset);
+	if (rows.empty()) return;
+	Ui::show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(Phrase("saved_comments"));
+		const auto list = box->verticalLayout();
+		for (int i = 0; i < std::min(40, int(rows.size())); ++i) {
+			const auto data = Decode(rows[i]);
+			Ui::AddSubsectionTitle(list, rpl::single(data.value(u"name"_q).toString() + u" · "_q + Stamp(rows[i].date)));
+			const auto label = list->add(object_ptr<Ui::FlatLabel>(list, st::boxLabel), st::boxRowPadding);
+			label->setMarkedText(TextWithEntities{ data.value(u"text"_q).toString() });
+		}
+		if (offset) box->addLeftButton(rpl::single(u"←"_q), [=] { box->closeBox(); ShowComments(key, offset - 40); });
+		if (rows.size() > 40) box->addButton(rpl::single(u"→"_q), [=] { box->closeBox(); ShowComments(key, offset + 40); });
+		box->addButton(Phrase("info_close"), [=] { box->closeBox(); });
+	}));
+}
+
 bool AddActions(Ui::PopupMenu *menu, HistoryItem *item, Window::SessionController *controller) {
 	if (ProtectedSource(item)) {
 		menu->addAction(Text("chat_locked"), [] {}, &st::menuIconLock);
@@ -549,6 +567,9 @@ bool AddActions(Ui::PopupMenu *menu, HistoryItem *item, Window::SessionControlle
 			}
 		}), &st::menuIconDelete);
 		return true;
+	}
+	if (id && !Database().comments(key).empty()) {
+		menu->addAction(Text("saved_comments"), crl::guard(controller, [=] { ShowComments(key); }), &st::menuIconInfo);
 	}
 	if (!id) Actions(menu, item, controller, key);
 	if (CanCapture(item)) {

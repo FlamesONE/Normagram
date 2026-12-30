@@ -71,6 +71,8 @@ Store::Store(const std::string &path, std::function<void(std::string)> log)
 			&& execute("SELECT account,peer,mid,stamp,payload FROM messages"
 				" UNION ALL SELECT * FROM edits UNION ALL SELECT * FROM cache LIMIT 0")
 			&& execute(R"(
+CREATE TABLE IF NOT EXISTS post_comments(account INTEGER,peer INTEGER,mid INTEGER,discussion INTEGER,cid INTEGER,stamp INTEGER,payload BLOB,PRIMARY KEY(account,peer,mid,discussion,cid)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS post_comments_order ON post_comments(account,peer,mid,stamp,cid);
 CREATE TABLE IF NOT EXISTS local_chats(account INTEGER NOT NULL,peer INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',locked INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account,peer));
 CREATE TABLE IF NOT EXISTS message_notes(account INTEGER NOT NULL,peer INTEGER NOT NULL,mid INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',due INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(account,peer,mid));
 CREATE INDEX IF NOT EXISTS notes_due ON message_notes(account,due);
@@ -142,6 +144,7 @@ Id Store::archiveBytes(Id account) {
 	}
 	const auto stmt = statement(
 		"SELECT coalesce((SELECT sum(length(payload)) FROM messages WHERE account=?1),0)"
+		" + coalesce((SELECT sum(length(payload)) FROM post_comments WHERE account=?1),0)"
 		" + coalesce((SELECT sum(length(payload)) FROM edits WHERE account=?1),0)");
 	if (!stmt) {
 		return -1;
@@ -158,7 +161,7 @@ bool Store::clearArchive(Id account) {
 		return false;
 	}
 	for (const auto sql : { "DELETE FROM messages WHERE account=?",
-			"DELETE FROM edits WHERE account=?" }) {
+			"DELETE FROM post_comments WHERE account=?", "DELETE FROM edits WHERE account=?" }) {
 		const auto stmt = statement(sql);
 		if (!stmt || sqlite3_bind_int64(stmt, 1, account) != SQLITE_OK
 			|| sqlite3_step(stmt) != SQLITE_DONE) {
@@ -302,12 +305,42 @@ bool Store::discardDates(Key key, Id from, Id till) {
 		" AND stamp BETWEEN ? AND ?", { key, till, {} });
 }
 
+bool Store::saveComment(Key post, const Record &comment) {
+	if (!_db || post.account != comment.key.account || post.message <= 0 || comment.key.message <= 0) return false;
+	const auto stmt = statement("INSERT OR REPLACE INTO post_comments VALUES(?,?,?,?,?,?,?)");
+	return Bind(stmt, post)
+		&& sqlite3_bind_int64(stmt, 4, comment.key.peer) == SQLITE_OK
+		&& sqlite3_bind_int64(stmt, 5, comment.key.message) == SQLITE_OK
+		&& sqlite3_bind_int64(stmt, 6, comment.date) == SQLITE_OK
+		&& sqlite3_bind_blob64(stmt, 7, comment.payload.data(), comment.payload.size(), SQLITE_TRANSIENT) == SQLITE_OK
+		&& sqlite3_step(stmt) == SQLITE_DONE;
+}
+
+std::vector<Record> Store::comments(Key post, Id offset) {
+	if (!_db || offset < 0) return {};
+	const auto stmt = statement("SELECT discussion,cid,stamp,payload FROM post_comments WHERE account=? AND peer=? AND mid=?"
+		" ORDER BY stamp,cid,discussion LIMIT 41 OFFSET ?");
+	if (!Bind(stmt, post) || sqlite3_bind_int64(stmt, 4, offset) != SQLITE_OK) return {};
+	auto result = std::vector<Record>();
+	while (sqlite3_step(stmt) == SQLITE_ROW) {
+		const auto data = static_cast<const char*>(sqlite3_column_blob(stmt, 3));
+		result.push_back({
+			{ post.account, sqlite3_column_int64(stmt, 0), sqlite3_column_int64(stmt, 1) },
+			sqlite3_column_int64(stmt, 2),
+			std::string(data ? data : "", sqlite3_column_bytes(stmt, 3)),
+		});
+	}
+	sqlite3_reset(stmt);
+	return result;
+}
+
 bool Store::remove(const Key &key) {
 	if (!flush() || !execute("BEGIN IMMEDIATE")) {
 		return false;
 	}
 	const auto row = Record{ key, 0, {} };
 	if (discard(key)
+		&& write("DELETE FROM post_comments WHERE account=? AND peer=? AND mid=?", row)
 		&& write("DELETE FROM messages WHERE account=? AND peer=? AND mid=?", row)
 		&& write("DELETE FROM edits WHERE account=? AND peer=? AND mid=?", row)
 		&& execute("COMMIT")) {
