@@ -153,6 +153,15 @@ using ::Media::ValidFrameSize;
 
 } // namespace
 
+struct Gif::RoundState {
+	explicit RoundState(Fn<void()> repaint) : seek(std::move(repaint)) {
+	}
+
+	VideoMessageSeek seek;
+	Ui::Animations::Simple expansion;
+	bool expanded = false;
+};
+
 struct Gif::Streamed {
 	Streamed(
 		not_null<DocumentData*> chosen,
@@ -222,7 +231,7 @@ Gif::Gif(
 	setStatusSize(Ui::FileStatusSizeReady);
 
 	if (_data->isVideoMessage()) {
-		_roundSeek = std::make_unique<VideoMessageSeek>([=] { repaint(); });
+		_round = std::make_unique<RoundState>([=] { repaint(); });
 		if (!media || !media->ttlSeconds()) {
 			_seekl = std::make_shared<VoiceSeekClickHandler>(
 				_data,
@@ -336,15 +345,33 @@ QSize Gif::sizeForAspectRatio() const {
 QSize Gif::countThumbSize(int &inOutWidthMax) const {
 	const auto hostedInstantView = IsHostedInstantViewMedia(_parent);
 	// Only the voice player owns an opened round. Muted autoplay stays small.
-	if (!hostedInstantView
-		&& isUnwrapped()
-		&& _parent->delegate()->elementContext() != Context::TTLViewer
-		&& activeRoundStreamed()) {
-		const auto limit = std::min(st::maxMediaSize, st::msgMaxWidth);
-		inOutWidthMax = std::clamp(inOutWidthMax, 1, limit);
-		return { inOutWidthMax, inOutWidthMax };
+	if (_round && !hostedInstantView && isUnwrapped()
+			&& _parent->delegate()->elementContext() != Context::TTLViewer) {
+		const auto expanded = (activeRoundStreamed() != nullptr);
+		if (_round->expanded != expanded) {
+			_round->expanded = expanded;
+			if (anim::Disabled()) {
+				_round->expansion.stop();
+			} else {
+				// Simple retains the current value when reversing mid-transition.
+				_round->expansion.start([=] {
+					history()->owner().requestViewResize(_parent);
+				}, expanded ? 0. : 1., expanded ? 1. : 0.,
+					expanded ? 260 : 210, anim::easeOutCubic);
+			}
+		}
+		const auto progress = _round->expansion.value(expanded ? 1. : 0.);
+		if (progress > 0.) {
+			const auto limit = std::min(st::maxMediaSize, st::msgMaxWidth);
+			// Both layout passes may already receive the animated width.
+			const auto diameter = anim::interpolate(
+				st::maxVideoMessageSize,
+				limit,
+				progress);
+			inOutWidthMax = std::clamp(inOutWidthMax, 1, diameter);
+			return { inOutWidthMax, inOutWidthMax };
+		}
 	}
-
 	const auto maxSize = [&] {
 		if (hostedInstantView) {
 			return std::max(inOutWidthMax, 1);
@@ -936,7 +963,7 @@ void Gif::draw(QPainter &p, const PaintContext &context) const {
 			const auto mediaUnread = item->hasUnreadMediaFlag();
 			const auto statusText = _seeking
 				? Ui::FormatDurationText(1 + int64(base::SafeRound(
-					(1. - _roundSeek->progress())
+					(1. - _round->seek.progress())
 						* _data->duration()
 						/ 1000.)))
 				: _statusText;
@@ -1183,7 +1210,7 @@ void Gif::paintRoundPlaybackProgress(
 		QRect rthumb,
 		bool inTTLViewer) const {
 	const auto playback = videoPlayback();
-	_roundSeek->paint(
+	_round->seek.paint(
 		p,
 		context,
 		rthumb,
@@ -1647,11 +1674,11 @@ void Gif::clickHandlerPressedChanged(
 		if (pressed && !_seeking) {
 			_seekPressPoint = QPoint(-1, -1);
 			if (const auto playback = videoPlayback()) {
-				_roundSeek->setProgress(playback->value());
+				_round->seek.setProgress(playback->value());
 			}
 			const auto rthumb = roundThumbRect();
 			if (roundSeekShown()
-				&& _roundSeek->grabPoint(rthumb, _seekStatePoint)) {
+				&& _round->seek.grabPoint(rthumb, _seekStatePoint)) {
 				startRoundSeeking();
 				updateRoundSeeking(rthumb, _seekStatePoint);
 			}
@@ -1660,10 +1687,10 @@ void Gif::clickHandlerPressedChanged(
 				if (isRoundSeekable()) {
 					::Media::Player::instance()->finishSeeking(
 						AudioMsgId::Type::Voice,
-						_roundSeek->progress());
+						_round->seek.progress());
 				}
 				_seeking = false;
-				_roundSeek->setGrabbed(false);
+				_round->seek.setGrabbed(false);
 				repaint();
 			} else if (_seekPressPoint != QPoint()) {
 				_seekPressPoint = QPoint();
@@ -1734,7 +1761,7 @@ void Gif::startRoundSeeking() {
 	_seekPressPoint = QPoint();
 	_seekPreviewTime = 0;
 	::Media::Player::instance()->startSeeking(AudioMsgId::Type::Voice);
-	_roundSeek->setGrabbed(true);
+	_round->seek.setGrabbed(true);
 }
 
 void Gif::updateRoundSeeking(QRect rthumb, QPoint point) {
@@ -1746,8 +1773,8 @@ void Gif::updateRoundSeeking(QRect rthumb, QPoint point) {
 		fmod((M_PI / 2. - angle) / (2. * M_PI) + 1., 1.),
 		0.,
 		1.);
-	const auto changed = (now != _roundSeek->progress());
-	_roundSeek->setDraggedProgress(now);
+	const auto changed = (now != _round->seek.progress());
+	_round->seek.setDraggedProgress(now);
 	// Piled up restarts would cancel each other before showing a frame.
 	if (changed && activeRoundStreamed()) {
 		const auto ms = crl::now();
@@ -1774,7 +1801,7 @@ void Gif::updatePressed(QPoint point) {
 		} else if ((point - _seekPressPoint).manhattanLength()
 				<= QApplication::startDragDistance()) {
 			return;
-		} else if (!_roundSeek->grabPoint(rthumb, _seekPressPoint)) {
+		} else if (!_round->seek.grabPoint(rthumb, _seekPressPoint)) {
 			// Angle from near the center jumps on the smallest move.
 			_seekPressPoint = QPoint();
 			return;
@@ -2397,8 +2424,8 @@ void Gif::unloadHeavyPart() {
 	}
 	_thumbCache = QImage();
 	_seekLastFrame = QImage();
-	if (_roundSeek) {
-		_roundSeek->unloadHeavyPart();
+	if (_round) {
+		_round->seek.unloadHeavyPart();
 	}
 	_videoThumbnailFrame = nullptr;
 	togglePollingStory(false);
