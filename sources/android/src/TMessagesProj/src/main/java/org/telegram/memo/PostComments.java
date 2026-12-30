@@ -12,6 +12,95 @@ public final class PostComments {
         return LocaleController.getString(R.string.NormaSavedComments);
     }
 
+    // Main thread only. Defer until the cell has stayed visible through a scroll.
+    private static final LinkedHashMap<MemoStore.Key, Long> recent = new LinkedHashMap<>();
+    private static final LinkedHashMap<MemoStore.Key, Runnable> pending = new LinkedHashMap<>();
+    private static boolean busy;
+    private static long blockedUntil;
+
+    public static void visible(org.telegram.ui.Cells.ChatMessageCell cell, MessageObject obj) {
+        if (obj == null || obj.memoDeleted || obj.memoCopy || obj.getId() <= 0) return;
+        var m = obj.messageOwner;
+        if (!m.post || m.replies == null || !m.replies.comments || m.replies.replies <= 0 || m.replies.channel_id == 0) return;
+        int slot = obj.currentAccount;
+        var key = new MemoStore.Key(Memo.account(slot), obj.getDialogId(), obj.getId());
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (key.account() == 0 || now < blockedUntil || now < recent.getOrDefault(key, 0L) || pending.containsKey(key)) return;
+        var weak = new java.lang.ref.WeakReference<>(cell);
+        if (pending.size() >= 16) pending.remove(pending.keySet().iterator().next());
+        pending.put(key, () -> {
+            var view = weak.get();
+            if (view == null || !view.isShown() || view.getMessageObject() != obj ||
+                    !view.getGlobalVisibleRect(new android.graphics.Rect()) || !allowed(slot,key) || obj.memoDeleted) {
+                next();
+                return;
+            }
+            var controller = MessagesController.getInstance(slot);
+            var channel = controller.getChat(-key.dialog());
+            if (channel == null || m.replies == null || HistoryOptions.on(slot,-m.replies.channel_id,"disabled")) {
+                next();
+                return;
+            }
+            if (recent.size() >= 512) recent.remove(recent.keySet().iterator().next());
+            recent.put(key, android.os.SystemClock.elapsedRealtime() + 300000L);
+            var request = new TLRPC.TL_messages_getDiscussionMessage();
+            request.peer = controller.getInputPeer(key.dialog());
+            request.msg_id = key.id();
+            var api = org.telegram.tgnet.ConnectionsManager.getInstance(slot);
+            api.sendRequest(request, (response,error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (error != null || !(response instanceof TLRPC.TL_messages_discussionMessage info)
+                        || !allowed(slot,key) || info.messages.isEmpty()) { finish(error); return; }
+                controller.putUsers(info.users,false);
+                controller.putChats(info.chats,false);
+                var root = info.messages.get(info.messages.size()-1);
+                long group = MessageObject.getDialogId(root);
+                if (group >= 0 || root.id <= 0 || m.replies == null || group != -m.replies.channel_id
+                        || HistoryOptions.on(slot,group,"disabled")) { next(); return; }
+                var replies = new TLRPC.TL_messages_getReplies();
+                replies.peer = controller.getInputPeer(group);
+                replies.msg_id = root.id;
+                replies.limit = 100;
+                api.sendRequest(replies, (res,err) -> AndroidUtilities.runOnUIThread(() -> {
+                    try {
+                        if (err != null || !(res instanceof TLRPC.messages_Messages page) || !allowed(slot,key)) return;
+                        controller.putUsers(page.users,false);
+                        controller.putChats(page.chats,false);
+                        var items = new ArrayList<MessageObject>();
+                        for (var msg : page.messages) if (msg instanceof TLRPC.TL_message)
+                            items.add(new MessageObject(slot,msg,false,false));
+                        capture(slot,channel,key.id(),group,root.id,items);
+                    } finally { finish(err); }
+                }));
+            }));
+        });
+        if (!busy) next();
+    }
+
+    private static boolean allowed(int slot, MemoStore.Key key) {
+        return Memo.account(slot) == key.account() && Memo.settings().saveDeleted()
+                && !HistoryOptions.on(slot,key.dialog(),"disabled");
+    }
+
+    private static void finish(TLRPC.TL_error error) {
+        if (error != null && error.text != null && error.text.startsWith("FLOOD_WAIT_")) {
+            blockedUntil = android.os.SystemClock.elapsedRealtime() + Math.max(60L, Utilities.parseInt(error.text)) * 1000L;
+            pending.clear();
+        }
+        next();
+    }
+
+    private static void next() {
+        busy = !pending.isEmpty();
+        if (busy) AndroidUtilities.runOnUIThread(() -> {
+            if (ApplicationLoader.mainInterfacePaused || pending.isEmpty()) {
+                pending.clear();
+                busy = false;
+                return;
+            }
+            pending.remove(pending.keySet().iterator().next()).run();
+        }, 800);
+    }
+
     public static void capture(int slot, TLRPC.Chat channel, int post, long group, long root, List<MessageObject> messages) {
         long owner = Memo.account(slot);
         if (owner == 0 || channel == null || post <= 0 || group >= 0 || root <= 0 || messages.isEmpty()

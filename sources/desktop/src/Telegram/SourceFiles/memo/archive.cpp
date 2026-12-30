@@ -1,3 +1,8 @@
+#include "apiwrap.h"
+#include "data/data_messages.h"
+#include "history/history_item_helpers.h"
+#include <QtGui/QGuiApplication>
+#include <QtCore/QTimer>
 #include "memo/alerts.h"
 #include "memo/copies.h"
 #include "memo/author.h"
@@ -373,6 +378,78 @@ QJsonObject Decode(const Record &row) {
 		QByteArray::fromStdString(row.payload)).object();
 }
 
+static void SaveComment(Key post, HistoryItem *item) {
+	if (item->isService() || item->ttlDestroyAt()) return;
+	const auto body = item->originalText().text;
+	Database().saveComment(post, { Identity(item->history(), item->id), item->date(), Encode({
+		{ u"name"_q, item->from()->name() },
+		{ u"text"_q, body.isEmpty() ? item->notificationText().text : body },
+	}) });
+}
+
+// Called when the comments button first becomes visible. Only fetch one page,
+// never issue a read receipt, and space requests out when scrolling a feed.
+void PrefetchComments(HistoryItem *post) {
+	if (!Preferences().saveDeleted || !post->isPost() || !post->repliesAreComments()
+			|| !post->repliesCount() || !Live(post) || ChatFlag(post->history()->peer, "disabled")) return;
+	const auto key = Identity(post->history(), post->id);
+	static auto recent = std::map<Key, crl::time>();
+	static crl::time next = 0;
+	const auto now = crl::now();
+	if (recent.contains(key) && recent.at(key) > now) return;
+	if (next > now + 12000) return;
+	if (recent.size() >= 512) recent.erase(recent.begin());
+	recent[key] = now + 300000;
+	next = std::max(next, now) + 1200;
+	const auto session = base::make_weak(&post->history()->session());
+	const auto full = post->fullId();
+	const auto group = peerFromChannel(post->Get<HistoryMessageViews>()->commentsMegagroupId);
+	QTimer::singleShot(int(next - now), [=] {
+		if (!session || QGuiApplication::applicationState() != Qt::ApplicationActive
+				|| !Preferences().saveDeleted) {
+			recent.erase(key);
+			return;
+		}
+		const auto item = session->data().message(full);
+		if (!item || !Live(item) || ChatFlag(item->history()->peer, "disabled")
+				|| ChatFlag(session->data().peer(group), "disabled")) return;
+		session->api().request(MTPmessages_GetDiscussionMessage(
+			item->history()->peer->input(), MTP_int(full.msg)
+		)).done([=](const MTPmessages_DiscussionMessage &result) {
+			if (!session || !Preferences().saveDeleted || QGuiApplication::applicationState() != Qt::ApplicationActive) return;
+			const auto &data = result.c_messages_discussionMessage();
+			auto &owner = session->data();
+			owner.processUsers(data.vusers());
+			owner.processChats(data.vchats());
+			const auto &list = data.vmessages().v;
+			if (list.empty() || PeerFromMessage(list.back()) != group) return;
+			const auto root = IdFromMessage(list.back());
+			const auto peer = owner.peer(group);
+			if (!root || ChatFlag(peer, "disabled")) return;
+			session->api().request(MTPmessages_GetReplies(peer->input(),
+				MTP_int(root), MTP_int(0), MTP_int(0), MTP_int(0), MTP_int(100),
+				MTP_int(0), MTP_int(0), MTP_long(0)
+			)).done([=](const MTPmessages_Messages &page) {
+				if (!session || !Preferences().saveDeleted) return;
+				auto &owner = session->data();
+				if (ChatFlag(owner.peer(full.peer), "disabled") || ChatFlag(owner.peer(group), "disabled")) return;
+				page.match([](const MTPDmessages_messagesNotModified &) {}, [&](const auto &part) {
+					owner.processUsers(part.vusers());
+					owner.processChats(part.vchats());
+					for (const auto &m : part.vmessages().v) {
+						if (PeerFromMessage(m) != group || !IsServerMsgId(IdFromMessage(m))) continue;
+						const auto comment = owner.addNewMessage(m, MessageFlags(), NewMessageType::Existing);
+						if (comment && comment->inThread(root) && comment->id != root && Eligible(comment)
+								&& (!comment->media() || !comment->media()->ttlSeconds())) {
+							SaveComment(key, comment);
+						}
+					}
+				});
+			}).send();
+		}).send();
+	});
+}
+
 void Remember(HistoryItem *item, bool initial) {
 	Invalidate(item);
 	if (!Live(item)) {
@@ -408,11 +485,7 @@ void Remember(HistoryItem *item, bool initial) {
 				&& !ChatFlag(forwarded->savedFromPeer, "disabled")
 				&& !ChatFlag(item->history()->peer, "disabled")) {
 			const auto post = Key{ key.account, Id(forwarded->savedFromPeer->id.value), Id(forwarded->savedFromMsgId.bare) };
-			const auto body = item->originalText().text;
-			Database().saveComment(post, { key, row.date, Encode({
-				{ u"name"_q, item->from()->name() },
-				{ u"text"_q, body.isEmpty() ? item->notificationText().text : body },
-			}) });
+			SaveComment(post, item);
 		}
 	}
 	Database().cache(row);

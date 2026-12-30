@@ -589,6 +589,8 @@ public final class MemoPanel extends BaseFragment {
                 String tag = Releases.available(list.getContext());
                 if (!tag.isEmpty()) {
                     key="updates";row(R.string.NormaReleases, tag, () -> Releases.manual(getParentActivity()));
+                } else {
+                    key="updates";row(R.string.NormaCheckUpdate, Releases.VERSION, () -> Releases.manual(getParentActivity()));
                 }
                 if (!searchAll) info(R.string.NormaStateHint);
                 section(R.string.NormaVaultTitle);

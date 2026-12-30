@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "memo/archive.h"
 #include "memo/desktop.h"
 #include "memo/chats.h"
 #include "memo/strings.h"
@@ -2444,6 +2445,7 @@ void Message::paintCommentsButton(
 		return;
 	}
 	if (!_comments) {
+		Memo::PrefetchComments(data());
 		_comments = std::make_unique<CommentsButton>();
 		history()->owner().registerHeavyViewPart(const_cast<Message*>(this));
 	}

@@ -12799,4 +12799,5 @@
     <string name="NormaReleases">Update</string>
     <string name="NormaAvailable">A new version of Normagram is available</string>
     <string name="NormaSavedComments">Saved comments</string>
+    <string name="NormaCheckUpdate">Check for updates</string>
 </resources>

@@ -90,8 +90,8 @@ public final class Setup extends Activity {
         updates.setVisibility(android.view.View.GONE);
         Releases.observe(updates, () -> {
             String tag = Releases.available(this);
-            updates.setVisibility(tag.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-            updates.setText((ru ? "Обновить до " : "Update to ") + tag);
+            updates.setVisibility(android.view.View.VISIBLE);
+            updates.setText(tag.isEmpty() ? getString(org.telegram.messenger.R.string.NormaCheckUpdate) : (ru ? "Обновить до " : "Update to ") + tag);
         });
         updates.setOnClickListener(v -> Releases.manual(this));
         list.addView(updates);

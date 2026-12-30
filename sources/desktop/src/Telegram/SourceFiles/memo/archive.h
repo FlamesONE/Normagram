@@ -19,6 +19,7 @@ namespace Memo {
 [[nodiscard]] QJsonObject Decode(const Record &row);
 [[nodiscard]] bool ChatFlag(PeerData *peer, const char *key);
 bool Live(HistoryItem *item);
+void PrefetchComments(HistoryItem *post);
 void Remember(HistoryItem *item, bool initial = false);
 void BeforeEdit(HistoryItem *item, const HistoryMessageEdition &edition);
 void Capture(HistoryItem *item, bool expired = false);

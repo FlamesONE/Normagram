@@ -5978,6 +5978,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        org.telegram.memo.PostComments.visible(this, currentMessageObject);
 
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -6408,6 +6409,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentMessageObject.richLayout.detach(this);
             }
             currentMessageObject = messageObject;
+            if (isAttachedToWindow()) org.telegram.memo.PostComments.visible(this, messageObject);
             currentMessagesGroup = groupedMessages;
             wasAllChats = isAllChats;
             lastTime = -2;

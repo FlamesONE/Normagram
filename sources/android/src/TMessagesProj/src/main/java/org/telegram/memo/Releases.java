@@ -11,7 +11,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.1.4";
+    public static final String VERSION = "1.1.5";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
     private static final String AVAILABLE = "available_android_release";

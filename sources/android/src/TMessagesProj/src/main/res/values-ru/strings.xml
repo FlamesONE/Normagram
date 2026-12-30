@@ -898,4 +898,5 @@
     <string name="NormaReleases">Обновить</string>
     <string name="NormaAvailable">Доступна новая версия Normagram</string>
     <string name="NormaSavedComments">Сохранённые комментарии</string>
+    <string name="NormaCheckUpdate">Проверить обновления</string>
 </resources>

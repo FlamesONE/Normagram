@@ -439,6 +439,16 @@ void Manager::buildAppleMenu(QMenu *main) {
 			[] { Memo::CheckForUpdates(); });
 		update->setMenuRole(QAction::ApplicationSpecificRole);
 		Memo::BindUpdateAction(update);
+		const auto check = main->addAction(
+			QLocale::system().language() == QLocale::Russian
+				? u"Проверить обновления…"_q
+				: u"Check for Updates…"_q,
+			[] { Memo::CheckForUpdates(); });
+		check->setMenuRole(QAction::ApplicationSpecificRole);
+		check->setVisible(!update->isVisible());
+		QObject::connect(update, &QAction::changed, check, [=] {
+			check->setVisible(!update->isVisible());
+		});
 	}
 
 	main->addSeparator();
