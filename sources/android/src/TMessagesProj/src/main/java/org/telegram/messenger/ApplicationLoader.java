@@ -280,16 +280,23 @@ public class ApplicationLoader extends Application {
             DownloadController.getInstance(a);
         }
         BillingController.getInstance().startConnection();
-        // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
-        // frame does not wait for it.
         AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
-            org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
             org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
         }), 3000);
     }
 
     public ApplicationLoader() {
         super();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+            ImageLoader.trimCaches(true);
+        } else if (level == TRIM_MEMORY_RUNNING_LOW) {
+            ImageLoader.trimCaches(false);
+        }
     }
 
     @Override

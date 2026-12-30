@@ -7039,6 +7039,8 @@ public class ChatActivity extends BaseFragment implements
         chatListView.setOnItemLongClickListener(onItemLongClickListener);
         chatListView.setOnItemClickListener(onItemClickListener);
         chatListView.setOnScrollListener(new RecyclerView.OnScrollListener() {
+            private int keyboardDrag;
+            private boolean dismissKeyboard;
 
             private float totalDy = 0;
             private boolean scrollUp;
@@ -7078,6 +7080,8 @@ public class ChatActivity extends BaseFragment implements
                         wasManualScroll = true;
                         scrollingChatListView = true;
                     } else if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                        keyboardDrag = 0;
+                        dismissKeyboard = chatActivityEnterView != null && chatActivityEnterView.isKeyboardVisible();
                         pollHintCell = null;
                         wasManualScroll = true;
                         scrollingFloatingDate = true;
@@ -7137,6 +7141,16 @@ public class ChatActivity extends BaseFragment implements
                 }
                 if (recyclerView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING) {
                     forceScrollToFirst = false;
+                    // A drag in the history, never an automatic jump or keyboard layout change.
+                    if (dismissKeyboard && dy != 0 && chatActivityEnterView != null) {
+                        keyboardDrag += dy;
+                        if (Math.abs(keyboardDrag) >= AndroidUtilities.dp(12)) {
+                            dismissKeyboard = false;
+                            if (chatActivityEnterView.isKeyboardVisible() && !chatListView.isMultiselect()) {
+                                chatActivityEnterView.closeKeyboard();
+                            }
+                        }
+                    }
                     if (!wasManualScroll && dy != 0) {
                         wasManualScroll = true;
                     }

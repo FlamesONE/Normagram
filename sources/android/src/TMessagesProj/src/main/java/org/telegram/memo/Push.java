@@ -78,6 +78,18 @@ public final class Push {
         });
     }
 
+    public static void channelSettings(android.app.Activity activity) {
+        Intent intent = new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, activity.getPackageName())
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL);
+        try {
+            activity.startActivity(intent);
+        } catch (android.content.ActivityNotFoundException ignored) {
+            activity.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + activity.getPackageName())));
+        }
+    }
+
     public static void hold(Service service) {
         var manager = service.getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) {

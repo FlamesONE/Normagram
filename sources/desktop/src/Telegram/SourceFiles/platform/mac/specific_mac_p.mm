@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "platform/mac/specific_mac_p.h"
 #include "memo/options.h"
+#include "window/themes/window_theme.h"
 
 #include "mainwindow.h"
 #include "mainwidget.h"
@@ -262,7 +263,41 @@ void SetApplicationIcon(const QIcon &icon) {
 		image = Q2NSImage(pixmap.toImage());
 	}
 	if (!image && Memo::Enabled("original_look")) {
-		image = Q2NSImage(QImage(u":/gui/art/telegram_dock.png"_q));
+		// Use the system rendition of Telegram when installed, including its
+		// high-resolution assets. The bundled fallback is the upstream Dock PNG.
+		const auto workspace = [NSWorkspace sharedWorkspace];
+		if (!Window::Theme::IsNightMode()) {
+			for (NSString *identifier in @[@"ru.keepcoder.Telegram", @"org.telegram.desktop"]) {
+				NSURL *url = [workspace URLForApplicationWithBundleIdentifier:identifier];
+				if (url) {
+					image = [workspace iconForFile:url.path];
+					break;
+				}
+			}
+		}
+		if (!image) {
+			static const auto original = QImage(u":/gui/art/telegram_dock.png"_q);
+			if (Window::Theme::IsNightMode()) {
+				static const auto night = [] {
+					auto result = original.convertToFormat(QImage::Format_ARGB32);
+					for (auto y = 0; y < result.height(); ++y) {
+						auto line = reinterpret_cast<QRgb*>(result.scanLine(y));
+						for (auto x = 0; x < result.width(); ++x) {
+							const auto pixel = line[x];
+							const auto plane = std::clamp((qRed(pixel) - 38) / 217., 0., 1.);
+							const auto shade = 1. - double(y) / result.height();
+							const auto mix = [&](int c) { return qRound(c + (255 - c) * plane); };
+							line[x] = qRgba(mix(19 + 17 * shade), mix(29 + 23 * shade),
+								mix(44 + 27 * shade), qAlpha(pixel));
+						}
+					}
+					return result;
+				}();
+				image = Q2NSImage(night);
+			} else {
+				image = Q2NSImage(original);
+			}
+		}
 	}
 	[[NSApplication sharedApplication] setApplicationIconImage:image];
 }

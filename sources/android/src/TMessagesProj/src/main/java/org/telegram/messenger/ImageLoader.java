@@ -2121,7 +2121,7 @@ public class ImageLoader {
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
         int maxSize;
         if (canForce8888 = memoryClass >= 192) {
-            maxSize = 30;
+            maxSize = 24;
         } else {
             maxSize = 15;
         }
@@ -2826,6 +2826,30 @@ public class ImageLoader {
         } else {
             return getFromMemCache(key) != null;
         }
+    }
+
+    // Keep a small warm set across app switches. Normal eviction respects active receivers.
+    private static final Runnable backgroundTrim = () -> {
+        if (ApplicationLoader.mainInterfaceStopped) trimCaches(false);
+    };
+
+    public static void onInterfaceStopped(boolean stopped) {
+        AndroidUtilities.cancelRunOnUIThread(backgroundTrim);
+        if (stopped) AndroidUtilities.runOnUIThread(backgroundTrim, 12000);
+    }
+
+    public static void trimCaches(boolean critical) {
+        ImageLoader loader = Instance;
+        if (loader == null) return;
+        if (critical) {
+            loader.clearMemory();
+            loader.wallpaperMemCache.evictAll();
+            return;
+        }
+        loader.memCache.trimForBackground(loader.memCache.maxSize() / 5);
+        loader.smallImagesMemCache.trimForBackground(loader.smallImagesMemCache.maxSize() / 2);
+        loader.wallpaperMemCache.trimForBackground(0);
+        loader.lottieMemCache.trimForBackground(loader.lottieMemCache.maxSize() / 5);
     }
 
     public void clearMemory() {

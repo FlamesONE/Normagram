@@ -11,6 +11,11 @@ import org.telegram.memo.Look;
 public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
         LauncherIcon icon = Look.original() ? LauncherIcon.TELEGRAM : LauncherIcon.DEFAULT;
+        if (icon == LauncherIcon.DEFAULT) {
+            for (LauncherIcon other : LauncherIcon.values()) {
+                if (other != LauncherIcon.TELEGRAM && isEnabled(other)) return;
+            }
+        }
         if (!isEnabled(icon)) setIcon(icon);
     }
 
@@ -23,15 +28,21 @@ public class LauncherIconController {
     public static void setIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         PackageManager pm = ctx.getPackageManager();
+        Look.rememberLauncher(icon == LauncherIcon.TELEGRAM);
+        // Enable the replacement before disabling the previous shortcut on older launchers.
+        pm.setComponentEnabledSetting(icon.getComponentName(ctx),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
         for (LauncherIcon i : LauncherIcon.values()) {
-            pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            if (i != icon && isEnabled(i)) {
+                pm.setComponentEnabledSetting(i.getComponentName(ctx),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            }
         }
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        TELEGRAM("TelegramIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
+        DEFAULT("DefaultIcon", R.drawable.norma_bg, R.drawable.norma_fg, R.string.AppName),
+        TELEGRAM("TelegramIcon", R.drawable.telegram_preview_background, R.mipmap.icon_foreground_sa, R.string.NormaTelegramIcon),
         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
         PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),

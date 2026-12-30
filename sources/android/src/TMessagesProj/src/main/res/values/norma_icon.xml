@@ -1,0 +1,4 @@
+<resources>
+    <item type="drawable" name="telegram_preview_background">@drawable/icon_background_sa</item>
+    <string name="NormaTelegramIcon" translatable="false">Telegram</string>
+</resources>

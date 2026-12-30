@@ -565,6 +565,10 @@ public final class MemoPanel extends BaseFragment {
                         new Intent(background() == R.string.NormaBatterySaver ? android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
                                 : android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", getContext().getPackageName(), null))));
                 key="delivery";row(R.string.NormaDelivery, getString(Push.works() ? R.string.NormaDeliveryGoogle : R.string.NormaDeliveryOwn), () -> presentFragment(new org.telegram.ui.NotificationsSettingsActivity()));
+                if (android.os.Build.VERSION.SDK_INT >= 26 && !Push.works()) {
+                    key="connection_notice";row(R.string.NormaConnection, getString(R.string.NormaChannel), () -> Push.channelSettings(getParentActivity()));
+                }
+                key="updates";row(R.string.NormaReleases, Releases.VERSION, () -> Releases.open(getParentActivity()));
                 if (!searchAll) info(R.string.NormaStateHint);
                 section(R.string.NormaVaultTitle);
                 key="vault_save";row(R.string.NormaVaultSave, null, vault::save);

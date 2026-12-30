@@ -6976,6 +6976,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         PipCoordinator.getInstance().onActivityStart(this);
         Browser.bindCustomTabsService(this);
         ApplicationLoader.mainInterfaceStopped = false;
+        org.telegram.messenger.ImageLoader.onInterfaceStopped(false);
         GroupCallPip.updateVisibility(this);
         if (GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.onResume();
@@ -6996,6 +6997,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         Browser.unbindCustomTabsService(this);
         ApplicationLoader.mainInterfaceStopped = true;
+        org.telegram.messenger.ImageLoader.onInterfaceStopped(true);
         org.telegram.memo.ChatLock.stop(this);
         GroupCallPip.updateVisibility(this);
         if (GroupCallActivity.groupCallInstance != null) {
@@ -7298,6 +7300,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (SharedConfig.pendingAppUpdate != null && SharedConfig.pendingAppUpdate.can_not_skip) {
             showUpdateActivity(UserConfig.selectedAccount, SharedConfig.pendingAppUpdate, true);
         }
+        org.telegram.memo.Releases.check(this);
         checkAppUpdate(false, null);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

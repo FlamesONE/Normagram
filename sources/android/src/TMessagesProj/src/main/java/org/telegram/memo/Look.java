@@ -50,10 +50,19 @@ public final class Look {
     public static boolean original() {return MemoPrefs.data().optBoolean("original_look");}
 
     // Android closes the app the moment its launcher entry is replaced, so the swap waits until the app is left.
+    public static void rememberLauncher(boolean telegram) {
+        if (original() == telegram) return;
+        try {
+            MemoPrefs.save(new JSONObject(MemoPrefs.data().toString()).put("original_look", telegram));
+        } catch (JSONException e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
+    }
+
     static void relabel() {
         var state = ForegroundDetector.getInstance();
         if (state == null || state.isBackground()) {
-            LauncherIconController.tryFixLauncherIconIfNeeded();
+            LauncherIconController.setIcon(original() ? LauncherIconController.LauncherIcon.TELEGRAM : LauncherIconController.LauncherIcon.DEFAULT);
             return;
         }
         state.addListener(new ForegroundDetector.Listener() {
@@ -61,7 +70,7 @@ public final class Look {
 
             @Override public void onBecameBackground() {
                 state.removeListener(this);
-                LauncherIconController.tryFixLauncherIconIfNeeded();
+                LauncherIconController.setIcon(original() ? LauncherIconController.LauncherIcon.TELEGRAM : LauncherIconController.LauncherIcon.DEFAULT);
             }
         });
     }

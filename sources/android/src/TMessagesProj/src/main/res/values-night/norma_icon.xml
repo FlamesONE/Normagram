@@ -1,0 +1,3 @@
+<resources>
+    <item type="drawable" name="telegram_preview_background">@mipmap/icon_2_background_sa</item>
+</resources>

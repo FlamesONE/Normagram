@@ -122,6 +122,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtGui/QPixmapCache>
 #include <QtGui/QWindow>
 #include <malloc/malloc.h>
+#include <QtCore/QSettings>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QVersionNumber>
+#include <QtCore/QLocale>
+#include <QtGui/QDesktopServices>
+#include <QtNetwork/QNetworkAccessManager>
+#include <QtNetwork/QNetworkReply>
 #endif
 
 #include <ksandbox.h>
@@ -177,6 +185,7 @@ struct Application::Private {
 	base::Timer quitTimer;
 #ifdef Q_OS_MACOS
 	base::Timer trimMemory;
+	qint64 nextReleaseCheck = 0;
 #endif
 	UiIntegration uiIntegration;
 	Settings settings;
@@ -621,6 +630,11 @@ void Application::startDomain() {
 void Application::startSettingsAndBackground() {
 	Local::rewriteSettingsIfNeeded();
 	Window::Theme::Background()->start();
+#ifdef Q_OS_MACOS
+	Window::Theme::IsNightModeValue() | rpl::on_next([=](bool) {
+		if (Memo::Enabled("original_look")) refreshApplicationIcon();
+	}, _lifetime);
+#endif
 	checkSystemDarkMode();
 	Ui::SetScreenReaderModeDisabled(
 		settings().readPref<bool>(kScreenReaderModeDisabledKey));
@@ -1157,6 +1171,51 @@ void Application::checkLocalTime() {
 void Application::handleAppActivated() {
 #ifdef Q_OS_MACOS
 	_private->trimMemory.cancel();
+	const auto now = QDateTime::currentSecsSinceEpoch();
+	if (_lastActivePrimaryWindow && !passcodeLocked()
+			&& now >= _private->nextReleaseCheck) {
+		auto prefs = QSettings(u"Normagram"_q, u"Releases"_q);
+		const auto last = prefs.value(u"checked"_q).toLongLong();
+		_private->nextReleaseCheck = std::min(now, last) + 86400;
+		if (last > now || now >= _private->nextReleaseCheck) {
+			prefs.setValue(u"checked"_q, now);
+			_private->nextReleaseCheck = now + 86400;
+			const auto manager = new QNetworkAccessManager(this);
+			auto request = QNetworkRequest(QUrl(
+				u"https://api.github.com/repos/FlamesONE/Normagram/releases/latest"_q));
+			request.setTransferTimeout(8000);
+			request.setRawHeader("User-Agent", "Normagram-macOS/1.0.0");
+			request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+				QNetworkRequest::ManualRedirectPolicy);
+			const auto reply = manager->get(request);
+			connect(reply, &QNetworkReply::readyRead, reply, [=] {
+				if (reply->bytesAvailable() > 131072) reply->abort();
+			});
+			connect(reply, &QNetworkReply::finished, this, [=] {
+				manager->deleteLater();
+				if (reply->error() != QNetworkReply::NoError
+					|| reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200
+					|| !_lastActivePrimaryWindow || passcodeLocked() || Quitting()) {
+					return;
+				}
+				const auto tag = QJsonDocument::fromJson(reply->readAll())
+					.object().value(u"tag_name"_q).toString();
+				const auto version = QVersionNumber::fromString(tag.mid(1));
+				if (version.segmentCount() != 3 || tag != u"v"_q + version.toString()
+						|| version <= QVersionNumber(1, 0, 0)) {
+					return;
+				}
+				const auto ru = QLocale::system().language() == QLocale::Russian;
+				_lastActivePrimaryWindow->show(Ui::MakeConfirmBox({
+					.text = (ru ? u"Доступна новая версия Normagram "_q : u"Normagram update available "_q) + tag,
+					.confirmed = [] {
+						QDesktopServices::openUrl(QUrl(u"https://github.com/FlamesONE/Normagram/releases/latest"_q));
+					},
+					.confirmText = ru ? u"Открыть релиз"_q : u"View release"_q,
+				}));
+			});
+		}
+	}
 #endif
 	_resetSpoilerCacheTimer.cancel();
 	checkLocalTime();
