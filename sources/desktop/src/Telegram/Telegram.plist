@@ -75,6 +75,8 @@
 	<string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
 	<key>NOTE</key>
 	<string></string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Normagram uses audio from other apps when you choose it as the input device for voice messages and calls.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Normagram uses your microphone for voice messages and calls.</string>
 	<key>NSCameraUsageDescription</key>
