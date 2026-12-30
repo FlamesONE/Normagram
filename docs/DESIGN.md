@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS chat_copy_items(account INTEGER NOT NULL, peer INTEGE
 Ключи верхнего уровня JSON:
 - `bubble_width` 430 (320–720), `bubble_radius` 17 (1–17), `avatar_radius` 50 (1–50, процент стороны), `deleted_opacity` 62 (30–100), `compact_chats` false.
 - `deleted_mark`: trash, cross, eye, none или свой текст до 16 символов. В файле настроек пишется вид Mac: пустая строка, ✕, 👁, пробел.
-- `night_schedule` false, `night_start` 22, `night_end` 7. На Android расписание живёт в штатных настройках темы, системную тему не меняем.
+- `night_schedule` false, `night_start` 22, `night_end` 8. На Android расписание живёт в штатных настройках темы, системную тему не меняем.
 - `account_accents`: объект «ID аккаунта → #rrggbb», пустая строка убирает цвет.
 - `swipe_right`: off, pin, read, archive, mute, delete.
 
