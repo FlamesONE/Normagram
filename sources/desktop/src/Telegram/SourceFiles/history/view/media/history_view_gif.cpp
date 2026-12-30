@@ -335,6 +335,16 @@ QSize Gif::sizeForAspectRatio() const {
 
 QSize Gif::countThumbSize(int &inOutWidthMax) const {
 	const auto hostedInstantView = IsHostedInstantViewMedia(_parent);
+	// Only the voice player owns an opened round. Muted autoplay stays small.
+	if (!hostedInstantView
+		&& isUnwrapped()
+		&& _parent->delegate()->elementContext() != Context::TTLViewer
+		&& activeRoundStreamed()) {
+		const auto limit = std::min(st::maxMediaSize, st::msgMaxWidth);
+		inOutWidthMax = std::clamp(inOutWidthMax, 1, limit);
+		return { inOutWidthMax, inOutWidthMax };
+	}
+
 	const auto maxSize = [&] {
 		if (hostedInstantView) {
 			return std::max(inOutWidthMax, 1);
