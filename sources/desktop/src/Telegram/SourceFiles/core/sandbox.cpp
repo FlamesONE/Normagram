@@ -5,6 +5,8 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "config.h"
+#include "memo/runtime_api.h"
 #include "core/sandbox.h"
 
 #include "base/platform/base_platform_info.h"
@@ -290,6 +292,12 @@ void Sandbox::launchApplication() {
 			return;
 		}
 		setupScreenScale();
+#ifdef Q_OS_MACOS
+		if (!Memo::PrepareClient()) {
+			quit();
+			return;
+		}
+#endif
 
 		rpl::single(
 			rpl::empty

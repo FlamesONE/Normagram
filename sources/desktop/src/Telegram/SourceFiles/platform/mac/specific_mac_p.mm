@@ -520,3 +520,5 @@ void objc_downloadPathEnableAccess(const QByteArray &bookmark) {
 	}
 #endif // OS_MAC_STORE
 }
+
+#include "memo/runtime_mac.h"

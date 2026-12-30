@@ -4,14 +4,14 @@
 
 ## Ключи Telegram
 
-Получите собственные параметры на [my.telegram.org](https://my.telegram.org/apps). Создайте файл `secrets/telegram-api.properties` и замените оба значения.
+Получите собственные параметры на [my.telegram.org](https://my.telegram.org/apps). Только для персональной сборки Android создайте файл `secrets/telegram-api.properties` и замените оба значения.
 
 ```properties
 TELEGRAM_API_ID=ваш_числовой_id
 TELEGRAM_API_HASH=ваш_хеш_из_32_символов
 ```
 
-Файл общий для обеих платформ. Держите его и собранные приложения с вашими параметрами вне Git.
+macOS и публичный APK запрашивают эту пару при первом запуске. Держите его и собранные приложения с вашими параметрами вне Git.
 
 ## Android
 
@@ -38,6 +38,18 @@ APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/d
 ```
 
 Результат — `desktop/out/Release/Normagram.app`.
+
+## Публичные сборки
+
+Храните материалы подписи в закрытом каталоге `secrets` вне Git. Для Android нужны `normagram.p12` с псевдонимом `normagram` и `signing.pass` с паролем хранилища и ключа. Для собственного форка измените пакет, адрес GitHub в Releases.java и URL ленты в public-mac.sh. Повышайте VERSION и код сборки при каждом выпуске.
+
+```sh
+(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7423 :TMessagesProj_App:assembleAfatDebug)
+./scripts/public-android.sh "$PWD/dist/android"
+./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.0 1100
+```
+
+Для Mac используйте [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) и пару EdDSA в формате Sparkle (`sparkle.key`, `sparkle.pub`). Подписанный appcast.xml и ZIP публикуйте вместе с APK, архивом исходников и SHA256SUMS. Закрытые ключи подписи сохраните для следующих версий.
 
 ## Как обновить исходники в Git
 

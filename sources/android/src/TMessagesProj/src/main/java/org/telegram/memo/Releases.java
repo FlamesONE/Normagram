@@ -5,20 +5,13 @@ import android.content.Intent;
 import android.net.Uri;
 
 import org.json.JSONObject;
-import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.R;
-import org.telegram.messenger.Utilities;
-import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.LaunchActivity;
 
 import java.io.ByteArrayOutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
     private static final long DAY = 86400000L;
@@ -42,43 +35,187 @@ public final class Releases {
         } catch (android.content.ActivityNotFoundException ignored) {}
     }
 
-    public static void check(LaunchActivity activity) {
-        var prefs = MessagesController.getGlobalMainSettings();
+    private static final String APK = "Normagram-Android-arm64.apk";
+    private static final String PUBLIC = "app.normagram.client";
+    private static boolean checking;
+
+    public static void manual(Activity activity) {
+        if (checking || activity == null) return;
+        activity.getSharedPreferences("releases",0).edit().remove(LAST).apply();
+        android.widget.Toast.makeText(activity, "Normagram " + VERSION + " · GitHub", android.widget.Toast.LENGTH_SHORT).show();
+        check(activity);
+    }
+
+    public static void check(Activity activity) {
+        var prefs = activity.getSharedPreferences("releases", 0);
         long now = System.currentTimeMillis();
         long age = now - prefs.getLong(LAST, 0);
-        if (age >= 0 && age < DAY) return;
+        if (checking || (age >= 0 && age < DAY)) return;
+        checking = true;
         prefs.edit().putLong(LAST, now).apply();
-        Utilities.externalNetworkQueue.postRunnable(() -> {
-            HttpURLConnection connection = null;
+        new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             try {
-                connection = (HttpURLConnection) new URL("https://api.github.com/repos/" + REPO + "/releases/latest").openConnection();
-                connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(5000);
-                connection.setReadTimeout(5000);
-                connection.setRequestProperty("User-Agent", "Normagram-Android/" + VERSION);
-                if (connection.getResponseCode() != 200) return;
-                var data = new ByteArrayOutputStream();
-                try (var in = connection.getInputStream()) {
-                    byte[] buffer = new byte[4096];
-                    for (int n; (n = in.read(buffer)) != -1;) {
-                        if (data.size() + n > 131072) return;
-                        data.write(buffer, 0, n);
-                    }
+                JSONObject release = metadata();
+                String tag = release.getString("tag_name");
+                if (!newer(tag) || release.optBoolean("prerelease") || release.optBoolean("draft")) return;
+                if (!PUBLIC.equals(activity.getPackageName())) {
+                    show(activity, tag, null);
+                    return;
                 }
-                String tag = new JSONObject(data.toString("UTF-8")).optString("tag_name");
-                if (!newer(tag)) return;
-                AndroidUtilities.runOnUIThread(() -> {
-                    var fragment = LaunchActivity.getLastFragment();
-                    if (fragment == null || fragment.getParentActivity() != activity || !activity.hasWindowFocus()) return;
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip,
-                            LocaleController.getString(R.string.NormaAvailable) + " " + tag,
-                            LocaleController.getString(R.string.NormaReleases), () -> open(activity)).show();
-                });
+                var assets = release.getJSONArray("assets");
+                for (int i=0; i<assets.length(); i++) {
+                    var asset = assets.getJSONObject(i);
+                    if (!APK.equals(asset.optString("name"))) continue;
+                    var network = (android.net.ConnectivityManager) activity.getSystemService(Activity.CONNECTIVITY_SERVICE);
+                    if (network.isActiveNetworkMetered()) {
+                        prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
+                        show(activity, tag, null);
+                        return;
+                    }
+                    var file = download(activity, tag, asset);
+                    if (file != null) show(activity, tag, file);
+                    return;
+                }
+                show(activity, tag, null);
             } catch (Exception ignored) {
-                // Offline or rate limited. Never interrupt chats or retry in a loop.
+                prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
             } finally {
-                if (connection != null) connection.disconnect();
+                activity.runOnUiThread(() -> checking = false);
             }
+        }, "NormagramUpdate").start();
+    }
+
+    private static HttpURLConnection connect(String url) throws Exception {
+        var connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(20000);
+        connection.setRequestProperty("User-Agent", "Normagram-Android/" + VERSION);
+        return connection;
+    }
+
+    private static JSONObject metadata() throws Exception {
+        var c = connect("https://api.github.com/repos/" + REPO + "/releases/latest");
+        try {
+            if (c.getResponseCode() != 200) throw new java.io.IOException();
+            var data = new ByteArrayOutputStream();
+            try (var in = c.getInputStream()) {
+                byte[] buffer = new byte[4096];
+                for (int n; (n = in.read(buffer)) != -1;) {
+                    if (data.size() + n > 131072) throw new java.io.IOException();
+                    data.write(buffer, 0, n);
+                }
+            }
+            return new JSONObject(data.toString("UTF-8"));
+        } finally { c.disconnect(); }
+    }
+
+    private static java.io.File download(Activity activity, String tag, JSONObject asset) throws Exception {
+        long size = asset.getLong("size");
+        if (size <= 0 || size > 256L*1024*1024) throw new java.io.IOException();
+        var c = connect("https://github.com/" + REPO + "/releases/download/" + tag + "/" + APK);
+        var file = new java.io.File(activity.getCacheDir(), "update.apk");
+        boolean valid = false;
+        try {
+            int status = c.getResponseCode();
+            if (status == 302 || status == 301 || status == 307) {
+                var target = new URL(c.getHeaderField("Location"));
+                if (!"https".equals(target.getProtocol()) || !target.getHost().endsWith(".githubusercontent.com")) throw new java.io.IOException();
+                c.disconnect();
+                c = connect(target.toString());
+            }
+            if (c.getResponseCode() != 200) throw new java.io.IOException();
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            try (var in = c.getInputStream(); var out = new java.io.FileOutputStream(file)) {
+                byte[] buffer = new byte[65536];
+                for (int n; (n=in.read(buffer)) != -1;) {
+                    if ((size -= n) < 0) throw new java.io.IOException();
+                    digest.update(buffer,0,n);
+                    out.write(buffer,0,n);
+                }
+            }
+            String sum = String.format(java.util.Locale.ROOT,"sha256:%064x",new java.math.BigInteger(1,digest.digest()));
+            if (size != 0 || !sum.equals(asset.getString("digest"))) throw new java.io.IOException();
+            var pm = activity.getPackageManager();
+            int flags = android.content.pm.PackageManager.GET_SIGNATURES;
+            var installed = pm.getPackageInfo(PUBLIC, flags);
+            var next = pm.getPackageArchiveInfo(file.getPath(), flags);
+            if (next == null || !PUBLIC.equals(next.packageName) || next.versionCode <= installed.versionCode
+                    || next.signatures == null || next.signatures.length != 1
+                    || !java.util.Arrays.equals(next.signatures,installed.signatures)) throw new java.io.IOException();
+            valid = true;
+            return file;
+        } finally {
+            c.disconnect();
+            if (!valid) file.delete();
+        }
+    }
+
+    private static void show(Activity a, String tag, java.io.File apk) {
+        a.runOnUiThread(() -> {
+            if (a.isFinishing() || a.isDestroyed() || !a.hasWindowFocus()) {
+                a.getSharedPreferences("releases",0).edit().remove(LAST).apply();
+                return;
+            }
+            boolean ru = java.util.Locale.getDefault().getLanguage().equals("ru");
+            String title = (ru ? "Доступно обновление Normagram " : "Normagram update available ") + tag;
+            if (apk != null && android.os.Build.VERSION.SDK_INT >= 31 && a.getPackageManager().canRequestPackageInstalls()) {
+                android.widget.Toast.makeText(a,title,android.widget.Toast.LENGTH_LONG).show();
+                install(a,apk);
+                return;
+            }
+            new android.app.AlertDialog.Builder(a).setTitle(title)
+                    .setMessage(apk == null ? (ru ? "Открыть страницу релиза?" : "Open release page?")
+                            : (ru ? "Обновление загружено и подпись проверена." : "Downloaded and signature verified."))
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok,(d,i) -> {
+                        if (apk == null) open(a);
+                        else if (android.os.Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+                            a.getSharedPreferences("releases",0).edit().remove(LAST).apply();
+                            a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+PUBLIC)));
+                        } else install(a,apk);
+                    }).show();
         });
+    }
+
+    private static void install(Activity a, java.io.File apk) {
+        new Thread(() -> {
+            var installer = a.getPackageManager().getPackageInstaller();
+            var params = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(PUBLIC);
+            if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            int id = -1;
+            try {
+                id = installer.createSession(params);
+                try (var session = installer.openSession(id)) {
+                    try (var out = session.openWrite("base.apk",0,apk.length()); var in = new java.io.FileInputStream(apk)) {
+                        byte[] buffer = new byte[65536];
+                        for (int n; (n=in.read(buffer)) != -1;) out.write(buffer,0,n);
+                        session.fsync(out);
+                    }
+                    var result = android.app.PendingIntent.getBroadcast(a,id,new Intent(a,Result.class),
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
+                    session.commit(result.getIntentSender());
+                }
+            } catch (Exception e) {
+                if (id >= 0) installer.abandonSession(id);
+                a.runOnUiThread(() -> open(a));
+            }
+        },"NormagramInstall").start();
+    }
+
+    public static final class Result extends android.content.BroadcastReceiver {
+        @Override public void onReceive(android.content.Context context, Intent intent) {
+            int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,1);
+            if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } else {
+                new java.io.File(context.getCacheDir(),"update.apk").delete();
+                if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS)
+                    android.widget.Toast.makeText(context,"Normagram: update cancelled or blocked",android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
     }
 }

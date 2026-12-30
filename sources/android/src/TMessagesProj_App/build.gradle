@@ -62,6 +62,14 @@ android {
         }
     }
 
+    if (project.hasProperty("normagramPublic")) {
+        def signing = signingConfigs.debug
+        signing.storeFile = rootProject.file("../secrets/normagram.p12")
+        signing.storePassword = rootProject.file("../secrets/signing.pass").text.trim()
+        signing.keyAlias = "normagram"
+        signing.keyPassword = signing.storePassword
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = true

@@ -1,9 +1,9 @@
-name: Source release
+name: Verify source bundle
 on:
   push:
     tags: ['v*']
 permissions:
-  contents: write
+  contents: read
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,11 +17,4 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           version="${GITHUB_REF_NAME#v}"
           grep -F "String VERSION = \"$version\"" sources/android/src/TMessagesProj/src/main/java/org/telegram/memo/Releases.java
-          grep -F "Normagram-macOS/$version" sources/desktop/src/Telegram/SourceFiles/core/application.cpp
           bash scripts/package-source.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP"
-      - name: Publish source and checksums
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            "$RUNNER_TEMP/Normagram-$GITHUB_REF_NAME-source.zip" "$RUNNER_TEMP/SHA256SUMS"

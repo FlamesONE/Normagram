@@ -10,9 +10,14 @@
 
 ### [Релизы и обновления](https://github.com/FlamesONE/Normagram/releases/latest)
 
-Стабильный релиз содержит исходники обеих платформ и контрольную сумму SHA-256. [Инструкция по сборке](docs/BUILD.md) описывает настройку личных ключей Telegram.
+[Android ARM64 · APK](https://github.com/FlamesONE/Normagram/releases/latest/download/Normagram-Android-arm64.apk) · [macOS 12+ · Apple Silicon](https://github.com/FlamesONE/Normagram/releases/latest/download/Normagram-macOS-arm64.zip) · [SHA-256](https://github.com/FlamesONE/Normagram/releases/latest/download/SHA256SUMS)
 
-При открытии клиента Android и macOS проверяют новые версии через GitHub не чаще раза в сутки. GitHub видит IP-адрес и версию приложения. Обновление устанавливается вручную после сборки. На Android ссылка на релизы доступна в разделе «Инструменты».
+При первом запуске введите свои **API ID и API hash** из [API development tools](https://my.telegram.org/apps). Параметры хранятся локально. Для входа в Telegram потребуется обычная авторизация.
+
+* **Android.** Публичная версия устанавливается отдельно от тестовой 1.0.0. Сохраните старое приложение с локальной историей. Новые версии загружаются автоматически в безлимитной сети. Клиент сверяет SHA-256, подпись APK и код версии. Android может запросить разрешение и подтверждение установки.
+* **Mac.** Перенесите приложение в «Программы». Для проверки и загрузки подписанных обновлений используется Sparkle. Сборка без Apple Developer ID и нотарификации, поэтому Gatekeeper может заблокировать первый запуск.
+
+Плановая проверка GitHub выполняется примерно раз в сутки при использовании клиента. GitHub получает IP-адрес и версию клиента. На Android можно проверить обновления вручную. Исходники и контрольные суммы приложены к релизу.
 
 ### Что умеет Normagram
 
@@ -57,7 +62,7 @@ python3 scripts/sources.py restore android
 python3 scripts/sources.py restore desktop
 ```
 
-Далее [подготовьте API ID и соберите приложение](docs/BUILD.md).
+Далее [соберите приложение](docs/BUILD.md).
 
 ### Исходники
 

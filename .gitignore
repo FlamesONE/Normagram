@@ -17,3 +17,6 @@ build-libs.log
 .env*
 local.properties
 __pycache__/
+
+/dist/
+*.p12

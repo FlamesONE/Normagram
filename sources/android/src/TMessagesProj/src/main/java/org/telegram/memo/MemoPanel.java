@@ -568,7 +568,7 @@ public final class MemoPanel extends BaseFragment {
                 if (android.os.Build.VERSION.SDK_INT >= 26 && !Push.works()) {
                     key="connection_notice";row(R.string.NormaConnection, getString(R.string.NormaChannel), () -> Push.channelSettings(getParentActivity()));
                 }
-                key="updates";row(R.string.NormaReleases, Releases.VERSION, () -> Releases.open(getParentActivity()));
+                key="updates";row(R.string.NormaReleases, Releases.VERSION, () -> Releases.manual(getParentActivity()));
                 if (!searchAll) info(R.string.NormaStateHint);
                 section(R.string.NormaVaultTitle);
                 key="vault_save";row(R.string.NormaVaultSave, null, vault::save);

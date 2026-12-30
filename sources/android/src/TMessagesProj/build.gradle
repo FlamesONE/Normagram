@@ -161,16 +161,19 @@ android {
     defaultConfig {
         def credentials = rootProject.file('../secrets/telegram-api.properties')
         def api = new Properties()
-        if (credentials.isFile()) credentials.withInputStream { api.load(it) }
-        if (!(api.TELEGRAM_API_ID ==~ /[1-9][0-9]{0,9}/) || api.TELEGRAM_API_ID.toLong() > Integer.MAX_VALUE ||
-                !(api.TELEGRAM_API_HASH ==~ /[0-9a-fA-F]{32}/)) {
+        if (project.hasProperty("normagramPublic")) {
+            api.TELEGRAM_API_ID = "0"
+            api.TELEGRAM_API_HASH = ""
+        } else if (credentials.isFile()) credentials.withInputStream { api.load(it) }
+        if (!project.hasProperty("normagramPublic") && (!(api.TELEGRAM_API_ID ==~ /[1-9][0-9]{0,9}/) || api.TELEGRAM_API_ID.toLong() > Integer.MAX_VALUE ||
+                !(api.TELEGRAM_API_HASH ==~ /[0-9a-fA-F]{32}/))) {
             throw new GradleException("Normagram requires TELEGRAM_API_ID and TELEGRAM_API_HASH in " + credentials)
         }
         buildConfigField 'int', 'TELEGRAM_API_ID', api.TELEGRAM_API_ID
         buildConfigField 'String', 'TELEGRAM_API_HASH', '"' + api.TELEGRAM_API_HASH + '"'
         resValue 'string', 'normagram_package', APP_PACKAGE
         def firebase = rootProject.file('../secrets/google-services.json')
-        if (firebase.isFile()) {
+        if (!project.hasProperty("normagramPublic") && firebase.isFile()) {
             def json = new groovy.json.JsonSlurper().parse(firebase)
             def client = json.client.find { it.client_info.android_client_info.package_name == APP_PACKAGE }
             if (client == null) throw new GradleException("No client for " + APP_PACKAGE + " in " + firebase)

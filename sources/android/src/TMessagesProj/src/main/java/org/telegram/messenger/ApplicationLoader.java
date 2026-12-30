@@ -190,7 +190,7 @@ public class ApplicationLoader extends Application {
     }
 
     public static void postInitApplication() {
-        if (applicationInited || applicationContext == null) {
+        if (applicationInited || applicationContext == null || BuildVars.APP_ID == 0) {
             return;
         }
         applicationInited = true;
@@ -250,8 +250,9 @@ public class ApplicationLoader extends Application {
 
         SharedConfig.loadConfig();
         SharedPrefsHelper.init(applicationContext);
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             UserConfig.getInstance(a).loadConfig();
+            if (a != 0 && a != UserConfig.selectedAccount && !UserConfig.getInstance(a).isClientActivated()) continue;
             MessagesController.getInstance(a);
             if (a == 0) {
                 SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";
@@ -275,7 +276,8 @@ public class ApplicationLoader extends Application {
         }
 
         MediaController.getInstance();
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.getInstance(a).isClientActivated()) continue;
             ContactsController.getInstance(a).checkAppAccount();
             DownloadController.getInstance(a);
         }
@@ -315,6 +317,7 @@ public class ApplicationLoader extends Application {
             return;
         }
 
+        org.telegram.memo.Setup.load(this);
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 
@@ -386,7 +389,7 @@ public class ApplicationLoader extends Application {
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
-        AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
+        if (BuildVars.APP_ID != 0) AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
@@ -401,6 +404,14 @@ public class ApplicationLoader extends Application {
     });
 
     public static void startPushService() {
+        if (BuildVars.APP_ID == 0) return;
+        boolean signedIn = false;
+        for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
+            String prefs = i == 0 ? "userconfing" : "userconfig" + i;
+            if (applicationContext.getSharedPreferences(prefs, MODE_PRIVATE).contains("user") ||
+                    (applicationInited && UserConfig.getInstance(i).isClientActivated())) { signedIn = true; break; }
+        }
+        if (!signedIn) return;
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
         boolean enabled;
         if (preferences.contains("pushService")) {
