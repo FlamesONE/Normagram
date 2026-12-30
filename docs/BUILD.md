@@ -51,7 +51,7 @@ cp Libraries/qt_6.12.1/qtbase/plugins/platforms/libqcocoa.a Libraries/local/Qt-6
 Храните материалы подписи в закрытом каталоге `secrets` вне Git. Для Android нужны `normagram.p12` с псевдонимом `normagram` и `signing.pass` с паролем хранилища и ключа. Для собственного форка измените пакет, адрес GitHub в Releases.java и URL ленты в public-mac.sh. Повышайте VERSION и код сборки при каждом выпуске.
 
 ```sh
-(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7430 :TMessagesProj_App:assembleAfatDebug)
+(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7431 :TMessagesProj_App:assembleAfatDebug)
 ./scripts/public-android.sh "$PWD/dist/android"
 ./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.7 1108
 ```
