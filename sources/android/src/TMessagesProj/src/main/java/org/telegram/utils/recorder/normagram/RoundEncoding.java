@@ -102,9 +102,9 @@ final class RoundEncoding {
         }
     }
 
-    synchronized Started start(int frameRate) throws IOException {
+    synchronized Started start(int frameRate, boolean packed) throws IOException {
         // Never renegotiate SPS/PPS once a segment has been opened.
-        if (encoder != null) return open(resolution, fps, enhanced);
+        if (encoder != null) return open(resolution, fps, enhanced, packed);
         if (variant == RoundProfiles.Variant.WIDE60) frameRate = 60;
         IOException failure = null;
         for (RoundVideoSession.OutputResolution size : new RoundVideoSession.OutputResolution[]{
@@ -114,7 +114,7 @@ final class RoundEncoding {
                 for (boolean quality : new boolean[]{true, false}) {
                     if (stock && quality) continue;
                     try {
-                        Started started = open(size, rate, quality);
+                        Started started = open(size, rate, quality, packed);
                         resolution = size;
                         encoder = started.codec.getName();
                         enhanced = quality;
@@ -132,18 +132,19 @@ final class RoundEncoding {
 
     int frameRate() { return fps; }
 
-    private Started open(RoundVideoSession.OutputResolution candidate, int rate, boolean quality) throws IOException {
+    private Started open(RoundVideoSession.OutputResolution candidate, int rate, boolean quality, boolean packed) throws IOException {
         MediaCodec codec = encoder == null ? MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
                 : MediaCodec.createByCodecName(encoder);
         Surface surface = null;
         try {
             int size = candidate.getSize();
+            int height = packed ? RoundVideoFramePacking.frameHeight(size) : size;
             MediaCodecInfo.CodecCapabilities caps = codec.getCodecInfo().getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC);
             MediaCodecInfo.VideoCapabilities video = caps.getVideoCapabilities();
-            if (!video.isSizeSupported(size, size) || !video.areSizeAndRateSupported(size, size, rate)) {
+            if (!video.isSizeSupported(size, height) || !video.areSizeAndRateSupported(size, height, rate)) {
                 throw new IOException("Unsupported AVC size or rate");
             }
-            MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, size, size);
+            MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, size, height);
             format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
             format.setInteger(MediaFormat.KEY_BIT_RATE, video.getBitrateRange().clamp(peak));
             format.setInteger(MediaFormat.KEY_FRAME_RATE, rate);

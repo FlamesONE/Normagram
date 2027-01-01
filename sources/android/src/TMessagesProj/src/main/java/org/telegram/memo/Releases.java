@@ -11,7 +11,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public final class Releases {
-    public static final String VERSION = "1.2.0";
+    public static final String VERSION = "1.2.1";
     private static final String REPO = "FlamesONE/Normagram";
     private static final String LAST = "normagram_release_check";
     private static final String AVAILABLE = "available_android_release";
@@ -39,6 +39,16 @@ public final class Releases {
     private static final String APK = "Normagram-Android-arm64.apk";
     private static final String PUBLIC = "app.normagram.client";
     private static boolean checking;
+    private static volatile boolean requested;
+    private static volatile int progress = -1;
+
+    static String progressText() {
+        int percent = progress;
+        if (percent < 0) return "";
+        boolean ru = java.util.Locale.getDefault().getLanguage().equals("ru");
+        if (percent == 100) return ru ? "Проверяю подпись…" : "Verifying signature…";
+        return (ru ? "Загрузка" : "Downloading") + " · " + percent + "%";
+    }
 
     static String available(android.content.Context context) {
         String tag = context.getSharedPreferences("releases", 0).getString(AVAILABLE, "");
@@ -63,7 +73,13 @@ public final class Releases {
 
     public static void manual(Activity activity) {
         if (activity == null) return;
-        if (checking) { feedback(activity, "Идёт проверка обновлений…", "Checking for updates…"); return; }
+        if (checking) {
+            requested = true;
+            String status = progressText();
+            if (status.isEmpty()) feedback(activity, "Идёт проверка обновлений…", "Checking for updates…");
+            else feedback(activity, status, status);
+            return;
+        }
         activity.getSharedPreferences("releases",0).edit().remove(LAST).apply();
         feedback(activity, "Проверяю обновления…", "Checking for updates…");
         check(activity, true);
@@ -88,6 +104,7 @@ public final class Releases {
         long age = now - prefs.getLong(LAST, 0);
         if (checking || (age >= 0 && age < DAY)) return;
         checking = true;
+        requested = manual;
         prefs.edit().putLong(LAST, now).apply();
         new Thread(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
@@ -96,7 +113,7 @@ public final class Releases {
                 String tag = release.getString("tag_name");
                 if (!newer(tag) || release.optBoolean("prerelease") || release.optBoolean("draft")) {
                     prefs.edit().remove(AVAILABLE).apply();
-                    if (manual) feedback(activity, "Установлена последняя версия Normagram " + VERSION, "Normagram " + VERSION + " is up to date");
+                    if (requested) feedback(activity, "Установлена последняя версия Normagram " + VERSION, "Normagram " + VERSION + " is up to date");
                     return;
                 }
                 if (!PUBLIC.equals(activity.getPackageName())) {
@@ -115,17 +132,17 @@ public final class Releases {
                         show(activity, tag, null);
                         return;
                     }
-                    if (manual) feedback(activity, "Загружаю Normagram " + tag, "Downloading Normagram " + tag);
+                    if (requested) feedback(activity, "Загружаю Normagram " + tag, "Downloading Normagram " + tag);
                     var file = download(activity, tag, asset);
                     if (file != null) show(activity, tag, file);
                     return;
                 }
                 prefs.edit().remove(AVAILABLE).apply();
             } catch (Exception ignored) {
-                if (manual) feedback(activity, "Не удалось проверить или загрузить обновление. Повторите позже.", "Could not check or download the update. Try again later.");
+                if (requested) feedback(activity, "Не удалось проверить или загрузить обновление. Повторите позже.", "Could not check or download the update. Try again later.");
                 prefs.edit().putLong(LAST, now - DAY + 3600000L).apply();
             } finally {
-                activity.runOnUiThread(() -> checking = false);
+                activity.runOnUiThread(() -> { progress = -1; checking = false; });
             }
         }, "NormagramUpdate").start();
     }
@@ -158,29 +175,24 @@ public final class Releases {
     private static java.io.File download(Activity activity, String tag, JSONObject asset) throws Exception {
         long size = asset.getLong("size");
         if (size <= 0 || size > 256L*1024*1024) throw new java.io.IOException();
-        var c = connect("https://github.com/" + REPO + "/releases/download/" + tag + "/" + APK);
         var file = new java.io.File(activity.getCacheDir(), "update.apk");
         boolean valid = false;
         try {
-            int status = c.getResponseCode();
-            if (status == 302 || status == 301 || status == 307) {
-                var target = new URL(c.getHeaderField("Location"));
-                if (!"https".equals(target.getProtocol()) || !target.getHost().endsWith(".githubusercontent.com")) throw new java.io.IOException();
-                c.disconnect();
-                c = connect(target.toString());
-            }
-            if (c.getResponseCode() != 200) throw new java.io.IOException();
-            var digest = java.security.MessageDigest.getInstance("SHA-256");
-            try (var in = c.getInputStream(); var out = new java.io.FileOutputStream(file)) {
-                byte[] buffer = new byte[65536];
-                for (int n; (n=in.read(buffer)) != -1;) {
-                    if ((size -= n) < 0) throw new java.io.IOException();
-                    digest.update(buffer,0,n);
-                    out.write(buffer,0,n);
+            progress = 0;
+            String expected = asset.getString("digest");
+            if (file.length() != size || !verified(file, expected)) {
+                if (file.exists() && !file.delete()) throw new java.io.IOException();
+                for (int attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        transfer(tag, file, size);
+                        break;
+                    } catch (java.io.IOException failure) {
+                        if (attempt == 2) throw failure;
+                        Thread.sleep(1000L << attempt);
+                    }
                 }
+                if (file.length() != size || !verified(file, expected)) throw new java.io.IOException();
             }
-            String sum = String.format(java.util.Locale.ROOT,"sha256:%064x",new java.math.BigInteger(1,digest.digest()));
-            if (size != 0 || !sum.equals(asset.getString("digest"))) throw new java.io.IOException();
             var pm = activity.getPackageManager();
             int flags = android.content.pm.PackageManager.GET_SIGNATURES;
             var installed = pm.getPackageInfo(PUBLIC, flags);
@@ -191,8 +203,53 @@ public final class Releases {
             valid = true;
             return file;
         } finally {
-            c.disconnect();
             if (!valid) file.delete();
+        }
+    }
+
+    private static boolean verified(java.io.File file, String expected) throws Exception {
+        progress = 100;
+        var digest = java.security.MessageDigest.getInstance("SHA-256");
+        try (var in = new java.io.FileInputStream(file)) {
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) != -1;) digest.update(buffer, 0, n);
+        }
+        return expected.equals(String.format(java.util.Locale.ROOT, "sha256:%064x", new java.math.BigInteger(1, digest.digest())));
+    }
+
+    private static void transfer(String tag, java.io.File file, long size) throws Exception {
+        long offset = file.length();
+        if (offset == size) return;
+        progress = (int) (100L * offset / size);
+        var c = connect("https://github.com/" + REPO + "/releases/download/" + tag + "/" + APK);
+        try {
+            if (offset > 0) c.setRequestProperty("Range", "bytes=" + offset + "-");
+            int status = c.getResponseCode();
+            if (status == 302 || status == 301 || status == 307) {
+                var target = new URL(c.getHeaderField("Location"));
+                if (!"https".equals(target.getProtocol()) || !target.getHost().endsWith(".githubusercontent.com")) throw new java.io.IOException();
+                c.disconnect();
+                c = connect(target.toString());
+                c.setReadTimeout(60000);
+                if (offset > 0) c.setRequestProperty("Range", "bytes=" + offset + "-");
+                status = c.getResponseCode();
+            }
+            if (status == 200) offset = 0;
+            else if (status != 206 || !("bytes " + offset + "-" + (size - 1) + "/" + size).equals(c.getHeaderField("Content-Range"))) {
+                throw new java.io.IOException();
+            }
+            try (var in = c.getInputStream(); var out = new java.io.FileOutputStream(file, offset > 0)) {
+                byte[] buffer = new byte[65536];
+                for (int n; (n = in.read(buffer)) != -1;) {
+                    if (offset + n > size) throw new java.io.IOException();
+                    out.write(buffer, 0, n);
+                    offset += n;
+                    progress = (int) (100L * offset / size);
+                }
+            }
+            if (offset != size) throw new java.io.IOException();
+        } finally {
+            c.disconnect();
         }
     }
 

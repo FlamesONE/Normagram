@@ -61,6 +61,22 @@ public class CameraShaderTest extends AndroidTestCase {
             assertEquals(90,result.get(6*4)&255);
             shader.release();
             glDeleteTextures(3,ids,0);
+            var shapes = new RoundVideoShapeRenderer();
+            try {
+                for (int i = 0; i < org.telegram.utils.roundvideo.RoundVideoShapes.COUNT; i++) {
+                    glClearColor(1f, 1f, 1f, 1f);
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    shapes.uploadRadii(org.telegram.utils.roundvideo.RoundVideoShapes.profile(i));
+                    shapes.cut(16,16);
+                    result.position(0);
+                    glReadPixels(0,0,16,16,GL_RGBA,GL_UNSIGNED_BYTE,result);
+                    assertEquals(GL_NO_ERROR, glGetError());
+                    assertEquals(0, result.get(3) & 255);
+                    assertEquals(255, result.get((8*16+8)*4+3) & 255);
+                }
+            } finally {
+                shapes.release();
+            }
         } finally {
             eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
             eglDestroySurface(display,surface);

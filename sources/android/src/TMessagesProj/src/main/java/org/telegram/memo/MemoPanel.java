@@ -140,7 +140,20 @@ public final class MemoPanel extends BaseFragment {
     private void updateButton(String tag) {
         var update = new android.widget.Button(list.getContext());
         update.setAllCaps(false);
-        update.setText(getString(R.string.NormaReleases) + "  ·  Normagram " + tag);
+        String label = getString(R.string.NormaReleases) + "  ·  Normagram " + tag;
+        update.setText(label);
+        update.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            final Runnable tick = new Runnable() {
+                public void run() {
+                    String progress = Releases.progressText();
+                    String text = progress.isEmpty() ? label : progress;
+                    if (!text.contentEquals(update.getText())) update.setText(text);
+                    update.postDelayed(this, 500);
+                }
+            };
+            public void onViewAttachedToWindow(android.view.View v) { tick.run(); }
+            public void onViewDetachedFromWindow(android.view.View v) { update.removeCallbacks(tick); }
+        });
         update.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
         update.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(12),
                 getThemedColor(Theme.key_featuredStickers_addButton),

@@ -33,11 +33,15 @@ final class RoundVideoRemuxer {
 
     /** Encoder configuration the source was recorded with. */
     static final class EncoderConfig {
-        final int outputSize;
+        final int outputWidth;
+        final int outputHeight;
+        final int videoBitrate;
         final int videoFrameRate;
 
-        EncoderConfig(int outputSize, int videoFrameRate) {
-            this.outputSize = outputSize;
+        EncoderConfig(int outputWidth, int outputHeight, int videoBitrate, int videoFrameRate) {
+            this.outputWidth = outputWidth;
+            this.outputHeight = outputHeight;
+            this.videoBitrate = videoBitrate;
             this.videoFrameRate = videoFrameRate;
         }
     }
@@ -96,7 +100,8 @@ final class RoundVideoRemuxer {
                     previousSyncUs,
                     startUs,
                     headEndUs,
-                    config.outputSize,
+                    config.outputWidth,
+                    config.outputHeight,
                     writer.encoding,
                     config.videoFrameRate,
                     head
@@ -127,7 +132,8 @@ final class RoundVideoRemuxer {
                         previousSyncUs,
                         startUs,
                         endUs,
-                        config.outputSize,
+                        config.outputWidth,
+                        config.outputHeight,
                         writer.encoding,
                         config.videoFrameRate,
                         new RoundVideoTranscoder.Sink() {

@@ -57,7 +57,7 @@ final class RoundVideoTranscoder {
             long decodeFromUs,
             long startUs,
             long endUs,
-            int outputSize,
+            int outputWidth, int outputHeight,
             RoundEncoding encoding,
             int videoFrameRate,
             @NonNull Sink sink
@@ -75,7 +75,7 @@ final class RoundVideoTranscoder {
             extractor.seekTo(decodeFromUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             MediaFormat inputFormat = extractor.getTrackFormat(track);
 
-            RoundEncoding.Started started = encoding.start(videoFrameRate);
+            RoundEncoding.Started started = encoding.start(videoFrameRate, outputHeight > outputWidth);
             encoder = started.codec();
             encoderSurface = started.surface();
             int target = RoundBudget.target(encoding.peak, encoding.audio, encoding.limit, 0,
@@ -89,7 +89,7 @@ final class RoundVideoTranscoder {
                     android.util.Log.w("Normagram", "Cannot change trim bitrate", e);
                 }
             }
-            renderer = new FrameRenderer(encoderSurface, outputSize);
+            renderer = new FrameRenderer(encoderSurface, outputWidth, outputHeight);
 
             decoder = MediaCodec.createDecoderByType(inputFormat.getString(MediaFormat.KEY_MIME));
             decoder.configure(inputFormat, renderer.getInputSurface(), null, 0);
@@ -273,7 +273,8 @@ final class RoundVideoTranscoder {
                 1f, 1f, 1f, 1f
         };
 
-        private final int outputSize;
+        private final int outputWidth;
+        private final int outputHeight;
         private final Object frameLock = new Object();
         private final float[] textureMatrix = new float[16];
         private final FloatBuffer quad;
@@ -287,8 +288,9 @@ final class RoundVideoTranscoder {
         private Surface inputSurface;
         private boolean frameAvailable;
 
-        FrameRenderer(@NonNull Surface encoderSurface, int outputSize) {
-            this.outputSize = outputSize;
+        FrameRenderer(@NonNull Surface encoderSurface, int outputWidth, int outputHeight) {
+            this.outputWidth = outputWidth;
+            this.outputHeight = outputHeight;
             quad = ByteBuffer.allocateDirect(QUAD.length * 4)
                     .order(ByteOrder.nativeOrder())
                     .asFloatBuffer();
@@ -345,7 +347,7 @@ final class RoundVideoTranscoder {
         }
 
         void drawFrame(long presentationTimeNs) {
-            GLES20.glViewport(0, 0, outputSize, outputSize);
+            GLES20.glViewport(0, 0, outputWidth, outputHeight);
             GLES20.glUseProgram(program);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId);

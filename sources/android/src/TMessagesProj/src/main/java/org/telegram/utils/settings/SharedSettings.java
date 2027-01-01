@@ -40,19 +40,10 @@ public final class SharedSettings {
     public static final EnumSetting<SimpleActionBarDoneButton.Shape> headerDoneButtonShape =
         EnumSetting.of("header_done_button_shape", SimpleActionBarDoneButton.Shape.TEXT);
 
-    public static final EnumSetting<org.telegram.utils.recorder.round.RoundVideoSession.OutputResolution> roundVideoOutputResolution =
-        EnumSetting.of("round_video_output_resolution", org.telegram.utils.recorder.round.RoundVideoSession.OutputResolution.P480);
+    public static final EnumSetting<RoundVideoSession.CameraFacing> roundVideoLastCamera =
+        EnumSetting.of("round_video_last_camera", RoundVideoSession.CameraFacing.FRONT);
 
-    public static final EnumSetting<org.telegram.utils.recorder.round.RoundVideoSession.CameraResolution> stockCameraResolution =
-        EnumSetting.of("stock_camera_resolution", org.telegram.utils.recorder.round.RoundVideoSession.CameraResolution.HIGH);
 
-    public static final EnumSetting<org.telegram.utils.recorder.round.RoundVideoSession.FrameRate> roundVideoFrameRate =
-        EnumSetting.of("round_video_frame_rate", org.telegram.utils.recorder.round.RoundVideoSession.FrameRate.FPS_30);
-
-    public static final EnumSetting<org.telegram.utils.recorder.round.RoundVideoSession.CameraFacing> roundVideoLastCamera =
-        EnumSetting.of("round_video_last_camera", org.telegram.utils.recorder.round.RoundVideoSession.CameraFacing.FRONT);
-
-    public static final BooleanSetting stockRoundCamera = BooleanSetting.of("stock_round_camera", false);
 
     private SharedSettings() {
     }

@@ -111,9 +111,6 @@ public abstract class InstantCameraViewBase extends FrameLayout {
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
-        if (org.telegram.utils.settings.SharedSettings.stockRoundCamera.get()) {
-            return new StockInstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
-        }
         return new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
     }
 
