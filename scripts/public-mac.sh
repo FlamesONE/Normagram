@@ -17,10 +17,9 @@ chmod -R u+rwX,go+rX "$app"
 codesign --remove-signature "$app" 2>/dev/null || true
 strip -S -x "$bin"
 helper="$app/Contents/Helpers/TelegramWidgetHelper"
-codesign --remove-signature "$helper" 2>/dev/null || true
-strip -S -x "$helper"
-python3 "$root/scripts/public-check.py" paths "$bin" "$helper"
-codesign --force --sign - "$helper"
+# CMake signs the helper and embeds its CDHash in the app. Preserve it verbatim.
+codesign --verify --strict "$helper"
+python3 "$root/scripts/public-check.py" paths "$bin"
 ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 plutil -replace CFBundleShortVersionString -string "$version" "$plist"

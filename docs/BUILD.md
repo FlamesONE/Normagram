@@ -32,7 +32,7 @@ APK для ARM64 появится в `TMessagesProj_App/build/outputs/apk/afat/d
 
 ## macOS
 
-Для Apple Silicon установите Xcode, CMake и зависимости из [инструкции Telegram Desktop](https://github.com/telegramdesktop/tdesktop/blob/be80088b699f1e9e3f1a1c1f9cc7302d97978441/docs/building-mac.md). Запускайте подготовку из корня проекта, чтобы библиотеки лежали рядом с `desktop`.
+Для Apple Silicon установите Xcode, CMake и зависимости из [инструкции Telegram Desktop](https://github.com/telegramdesktop/tdesktop/blob/9c7a5c6e2981217889822d18931b10a25316fadd/docs/building-mac.md). Запускайте подготовку из корня проекта, чтобы библиотеки лежали рядом с `desktop`.
 
 ```sh
 ./desktop/Telegram/build/prepare/mac.sh
@@ -51,9 +51,9 @@ cp Libraries/qt_6.12.1/qtbase/plugins/platforms/libqcocoa.a Libraries/local/Qt-6
 Храните материалы подписи в закрытом каталоге `secrets` вне Git. Для Android нужны `normagram.p12` с псевдонимом `normagram` и `signing.pass` с паролем хранилища и ключа. Для собственного форка измените пакет, адрес GitHub в Releases.java и URL ленты в public-mac.sh. Повышайте VERSION и код сборки при каждом выпуске.
 
 ```sh
-(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7431 :TMessagesProj_App:assembleAfatDebug)
+(cd android && ./gradlew -I gradle/normagram.init.gradle -PnormagramOptimized -PnormagramPublic -PAPP_PACKAGE=app.normagram.client -PAPP_VERSION_CODE=7494 :TMessagesProj_App:assembleAfatDebug)
 ./scripts/public-android.sh "$PWD/dist/android"
-./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.1.7 1108
+./scripts/public-mac.sh desktop/out/Release/Normagram.app /path/to/Sparkle "$PWD/dist/mac" 1.2.0 1200
 ```
 
 Для Mac используйте [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) и пару EdDSA в формате Sparkle (`sparkle.key`, `sparkle.pub`). Подписанный appcast.xml и ZIP публикуйте вместе с APK, архивом исходников и SHA256SUMS. Закрытые ключи подписи сохраните для следующих версий.

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.test.InstrumentationTestCase;
 
@@ -131,9 +132,9 @@ public class StepFiveTest extends InstrumentationTestCase {
     public void testShotNames() {
         var m=new TLRPC.TL_message();
         m.id=7;m.message="привет";m.dialog_id=-50;m.post_author="Анна";m.flags|=65536;
-        m.peer_id=new TLRPC.TL_peerChat();m.peer_id.chat_id=50;
-        m.from_id=new TLRPC.TL_peerUser();m.from_id.user_id=46;m.flags|=256;
-        m.fwd_from=new TLRPC.TL_messageFwdHeader();m.fwd_from.from_name="Павел";m.fwd_from.flags|=32;m.flags|=4;
+        m.peer_id=new TLGen_Peer_peerChat();m.peer_id.chat_id=50;
+        m.from_id=new TLGen_Peer_peerUser();m.from_id.user_id=46;m.flags|=256;
+        m.fwd_from=new TLGen_MessageFwdHeader_messageFwdHeader();m.fwd_from.from_name="Павел";m.fwd_from.flags|=32;m.flags|=4;
         var copy=MessageShot.clone(m);
         assertEquals("Павел",copy.fwd_from.from_name);
         MessageShot.hide(copy);
@@ -145,7 +146,7 @@ public class StepFiveTest extends InstrumentationTestCase {
 
     public void testShotRefusesProtected() {
         var m=new TLRPC.TL_message();
-        m.id=7;m.message="x";m.dialog_id=46;m.peer_id=new TLRPC.TL_peerUser();m.peer_id.user_id=46;
+        m.id=7;m.message="x";m.dialog_id=46;m.peer_id=new TLGen_Peer_peerUser();m.peer_id.user_id=46;
         m.from_id=m.peer_id;m.media=new TLRPC.TL_messageMediaEmpty();
         assertTrue(MessageShot.allowed(new MessageObject(0,m,false,false)));
         m.noforwards=true;

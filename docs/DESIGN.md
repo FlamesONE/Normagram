@@ -5,7 +5,7 @@
 
 ## Решения владельца
 - С нуля от официальных исходников. AyuGram (`reference/`) только справочник, код оттуда не копируем.
-- macOS: `desktop/`, telegramdesktop/tdesktop v7.5.4. Android: `android/`, Telegram-Android 13.4.6.
+- macOS: `desktop/`, telegramdesktop/tdesktop v7.6.0. Android: `android/`, Telegram-Android 13.5.0.
 - Исполнитель кода: GPT-6.3 Astra, reasoning medium.
 - История удалённых не сбрасывается и всегда видна в чате.
 - Удобные настройки и удобный интерфейс, функции AyuGram в полном объёме.

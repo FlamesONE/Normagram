@@ -34,7 +34,7 @@ void TranslateInline(Window::SessionController *c, HistoryItem *item) {
 		if (!current || !CanCapture(current) || !current->isRegular()) return;
 		const auto lang = Ui::ChooseTranslateTo(current->history());
 		if (!current->translationShowRequiresRequest(lang)) return;
-		const auto provider = std::shared_ptr<Ui::TranslateProvider>(Ui::CreateMTProtoTranslateProvider(&c->session()));
+		const auto provider = std::shared_ptr<Ui::TranslateProvider>(Ui::CreateMTProtoTranslateProvider(&c->session(), {}));
 		auto request = Ui::PrepareTranslateProviderRequest(provider.get(), current->history()->peer, current->id, current->originalText());
 		provider->request(std::move(request), lang, crl::guard(c, [=](Ui::TranslateProviderResult result) {
 			crl::on_main([provider] {});

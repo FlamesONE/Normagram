@@ -51,7 +51,7 @@ public final class MessageShot extends BaseFragment {
     }
 
     static boolean allowed(MessageObject obj) {
-        return obj.contentType == 0 && obj.messageOwner != null && !obj.messageOwner.noforwards && !obj.isSecretMedia() && !obj.isEphemeral()
+        return obj.contentType == org.telegram.ui.Cells.Messages.ChatItemType.MESSAGE && obj.messageOwner != null && !obj.messageOwner.noforwards && !obj.isSecretMedia() && !obj.isEphemeral()
                 && !obj.isSponsored() && !DialogObject.isEncryptedDialog(obj.getDialogId())
                 && !MessagesController.getInstance(obj.currentAccount).isPeerNoForwards(obj.getDialogId());
     }

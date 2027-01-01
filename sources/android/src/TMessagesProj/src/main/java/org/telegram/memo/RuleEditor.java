@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -222,7 +223,7 @@ public final class RuleEditor extends BaseFragment {
                     rows=MessagesStorage.getInstance(slot).getDatabase().queryFinalized("SELECT data FROM messages_v2 WHERE uid="+did+" AND mid>0 ORDER BY date DESC LIMIT "+limit);
                     while (rows.next()) {
                         var message=MemoSnapshot.decode(rows.byteArrayValue(0),owner);
-                        if (message.action==null) found.add(new Sample(did,FilterRules.peer(did,message.peer_id instanceof org.telegram.tgnet.TLRPC.TL_peerChannel),message.message==null?"":message.message));
+                        if (message.action==null) found.add(new Sample(did,FilterRules.peer(did,message.peer_id instanceof TLGen_Peer_peerChannel),message.message==null?"":message.message));
                     }
                 } catch (Exception e) {FileLog.e(e);}
                 finally {if (rows!=null) rows.dispose();}

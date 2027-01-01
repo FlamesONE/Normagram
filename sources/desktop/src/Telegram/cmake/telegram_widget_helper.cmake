@@ -154,8 +154,12 @@ elseif (APPLE)
     endif()
 
     # Strip and sign here, nothing may change the helper after its identity is taken.
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_custom_command(TARGET TelegramWidgetHelper POST_BUILD
         COMMAND "$<$<NOT:$<CONFIG:Debug>>:${CMAKE_STRIP};$<TARGET_FILE:TelegramWidgetHelper>>"
+        # The app embeds the helper CDHash. Redact local paths before taking it.
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/public-check.py"
+            paths "$<TARGET_FILE:TelegramWidgetHelper>"
         COMMAND codesign --force --sign - --options runtime
             --identifier ${widget_helper_identifier}
             --entitlements ${widget_helper_entitlements}

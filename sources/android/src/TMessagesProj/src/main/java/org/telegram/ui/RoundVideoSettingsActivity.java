@@ -24,9 +24,9 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.utils.recorder.round.RoundVideoSession;
-import org.telegram.utils.recorder.round.RoundCameraProfile;
-import org.telegram.utils.recorder.round.RoundRate;
+import org.telegram.utils.recorder.normagram.RoundVideoSession;
+import org.telegram.utils.recorder.normagram.RoundCameraProfile;
+import org.telegram.utils.recorder.normagram.RoundRate;
 
 /** Configures round-video recording. */
 public class RoundVideoSettingsActivity extends BaseFragment {
@@ -51,7 +51,7 @@ public class RoundVideoSettingsActivity extends BaseFragment {
     private static final int ROW_COMPOSITION = 13;
     private static final int ROW_COMPOSITION_INFO = 14;
     private static final int ROW_DIAGNOSTICS = 15;
-    private static final int ROW_ZOOM=16,ROW_LIGHT=17,ROW_LIGHT_INFO=18;
+    private static final int ROW_ZOOM=16,ROW_STOCK=17,ROW_LIGHT=18,ROW_LIGHT_INFO=19;
     private boolean canBoost;
     private static final int[] BITRATES = {750_000, 1_000_000, 1_200_000, 1_500_000, 2_000_000, 2_500_000};
     private static final int[] AUDIO = {64_000, 96_000, 128_000};
@@ -107,7 +107,7 @@ public class RoundVideoSettingsActivity extends BaseFragment {
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setVerticalScrollBarEnabled(false);
         listView.setAdapter(adapter = new ListAdapter(context));
-        org.telegram.utils.recorder.round.RoundBoost.check(context,false,available->{
+        org.telegram.utils.recorder.normagram.RoundBoost.check(context,false,available->{
             if (getParentActivity()==null) return;
             canBoost=available;
             adapter.notifyDataSetChanged();
@@ -132,6 +132,11 @@ public class RoundVideoSettingsActivity extends BaseFragment {
     }
 
     private void onRowClicked(int position) {
+        if (position == ROW_STOCK) {
+            SharedSettings.stockRoundCamera.set(!SharedSettings.stockRoundCamera.get());
+            adapter.notifyItemChanged(position);
+            return;
+        }
         if (position == ROW_FAST) {
             SharedSettings.fastRounds.set(!SharedSettings.fastRounds.get());
             adapter.notifyItemChanged(position);
@@ -142,7 +147,7 @@ public class RoundVideoSettingsActivity extends BaseFragment {
             showChoice(R.string.NormaBoost,new CharSequence[]{LocaleController.getString(R.string.NormaAuto),
                     LocaleController.getString(R.string.NormaBoostOff)},i->{
                 org.telegram.memo.MemoPrefs.lowLight(i==0);
-                if (i==0) org.telegram.utils.recorder.round.RoundBoost.check(getContext(),true,available->{
+                if (i==0) org.telegram.utils.recorder.normagram.RoundBoost.check(getContext(),true,available->{
                     canBoost=available;
                     if (getParentActivity()!=null) adapter.notifyDataSetChanged();
                 });
@@ -238,13 +243,13 @@ public class RoundVideoSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemCount() {
-            return canBoost?19:17;
+            return canBoost?20:18;
         }
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position==ROW_FAST || position==ROW_ZOOM || position==ROW_LIGHT || position == ROW_PRESET || position == ROW_DIAGNOSTICS || position == ROW_AUDIO || position == ROW_MIC || position == ROW_DENOISE
+            return position==ROW_STOCK || position==ROW_FAST || position==ROW_ZOOM || position==ROW_LIGHT || position == ROW_PRESET || position == ROW_DIAGNOSTICS || position == ROW_AUDIO || position == ROW_MIC || position == ROW_DENOISE
                     || position == ROW_OUTPUT_RESOLUTION
                     || position == ROW_CAMERA_RESOLUTION
                     || position == ROW_FRAME_RATE
@@ -291,6 +296,11 @@ public class RoundVideoSettingsActivity extends BaseFragment {
                     case ROW_STABILIZATION -> R.drawable.msg_photo_cropfix;
                     default -> R.drawable.msg_video;
                 });
+                if (position == ROW_STOCK) {
+                    cell.setTextAndValueAndCheck(LocaleController.getString(R.string.NormaStockCamera),
+                            LocaleController.getString(R.string.NormaStockCameraInfo), SharedSettings.stockRoundCamera.get(), true, false);
+                    return;
+                }
                 if (position == ROW_FAST) {
                     cell.setTextAndValueAndCheck(LocaleController.getString(R.string.RoundFast),
                             LocaleController.getString(R.string.RoundFastInfo), SharedSettings.fastRounds.get(), true, true);
@@ -356,7 +366,7 @@ public class RoundVideoSettingsActivity extends BaseFragment {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
                 if (position==ROW_LIGHT_INFO) {cell.setText(LocaleController.getString(R.string.NormaBoostInfo));return;}
                 cell.setText(position == ROW_GENERAL_INFO
-                        ? LocaleController.getString(SharedSettings.wide() && org.telegram.utils.recorder.round.RoundCameraProfile.defaultWide()?R.string.NormaFullHeight60:R.string.NormaCameraGeneralInfo)
+                        ? LocaleController.getString(SharedSettings.wide() && org.telegram.utils.recorder.normagram.RoundCameraProfile.defaultWide()?R.string.NormaFullHeight60:R.string.NormaCameraGeneralInfo)
                         : LocaleController.getString(R.string.RoundVideoCompositionInfo));
             }
         }
@@ -366,7 +376,7 @@ public class RoundVideoSettingsActivity extends BaseFragment {
             if (position == ROW_GENERAL_HEADER || position == ROW_COMPOSITION_HEADER) {
                 return TYPE_HEADER;
             }
-            if (position==ROW_FAST || position==ROW_ZOOM || position == ROW_COMPOSITION || position == ROW_STABILIZATION || position == ROW_MIC || position == ROW_DENOISE) {
+            if (position==ROW_STOCK || position==ROW_FAST || position==ROW_ZOOM || position == ROW_COMPOSITION || position == ROW_STABILIZATION || position == ROW_MIC || position == ROW_DENOISE) {
                 return TYPE_CHECK;
             }
             if (position==ROW_LIGHT_INFO || position == ROW_GENERAL_INFO || position == ROW_COMPOSITION_INFO) {

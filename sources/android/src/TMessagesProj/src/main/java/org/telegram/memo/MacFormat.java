@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.graphics.*;
 import android.text.TextUtils;
@@ -25,7 +26,7 @@ final class MacFormat {
         return dialog>=0?dialog:-dialog|(peers.channel(dialog)?CHANNEL:CHAT);
     }
 
-    static long peer(TLRPC.Peer p) {
+    static long peer(TLGen_Peer p) {
         return p==null?0:p.channel_id!=0?p.channel_id|CHANNEL:p.chat_id!=0?p.chat_id|CHAT:p.user_id;
     }
 
@@ -34,12 +35,12 @@ final class MacFormat {
         return (peer&~MASK)==0?bare:(peer&~MASK)==CHAT || (peer&~MASK)==CHANNEL?-bare:0;
     }
 
-    static TLRPC.Peer tl(long peer) {
+    static TLGen_Peer tl(long peer) {
         long bare=peer&MASK;
         if (dialog(peer)==0) return null;
-        TLRPC.Peer p=(peer&~MASK)==CHANNEL?new TLRPC.TL_peerChannel():(peer&~MASK)==CHAT?new TLRPC.TL_peerChat():new TLRPC.TL_peerUser();
-        if (p instanceof TLRPC.TL_peerChannel) p.channel_id=bare;
-        else if (p instanceof TLRPC.TL_peerChat) p.chat_id=bare;
+        TLGen_Peer p=(peer&~MASK)==CHANNEL?new TLGen_Peer_peerChannel():(peer&~MASK)==CHAT?new TLGen_Peer_peerChat():new TLGen_Peer_peerUser();
+        if (p instanceof TLGen_Peer_peerChannel) p.channel_id=bare;
+        else if (p instanceof TLGen_Peer_peerChat) p.chat_id=bare;
         else p.user_id=bare;
         return p;
     }
@@ -310,7 +311,7 @@ final class MacFormat {
 
     private static void forward(TLRPC.Message m,JSONObject o) {
         if (!o.has("forwardDate")) return;
-        var f=new TLRPC.TL_messageFwdHeader();
+        var f=new TLGen_MessageFwdHeader_messageFwdHeader();
         f.date=o.optInt("forwardDate");
         f.from_id=tl(number(o.optString("forwardPeer")));
         if (f.from_id!=null) f.flags|=1;
@@ -326,7 +327,7 @@ final class MacFormat {
     private static void reactions(TLRPC.Message m,JSONObject o) {
         var list=o.optJSONArray("reactions");
         if (list==null || list.length()==0) return;
-        m.reactions=new TLRPC.TL_messageReactions();
+        m.reactions=new TLGen_MessageReactions_messageReactions();
         for (int i=0;i<list.length();i++) {
             var r=list.optJSONObject(i);
             if (r==null || r.optInt("count")<=0) continue;
@@ -430,9 +431,9 @@ final class MacFormat {
             var a=new TLRPC.TL_documentAttributeSticker();
             a.alt=o.optString("stickerEmoji");
             long set=number(o.optString("stickerSetId"));
-            if (set==0) a.stickerset=new TLRPC.TL_inputStickerSetEmpty();
+            if (set==0) a.stickerset=new TLGen_InputStickerSet_inputStickerSetEmpty();
             else {
-                a.stickerset=new TLRPC.TL_inputStickerSetID();
+                a.stickerset=new TLGen_InputStickerSet_inputStickerSetID();
                 a.stickerset.id=set;
                 a.stickerset.access_hash=number(o.optString("stickerSetHash"));
             }

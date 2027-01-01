@@ -61,6 +61,7 @@ void TodoLists::create(
 			Data::Histories::ReplyToPlaceholder(),
 			TodoListDataToInputMedia(&data),
 			MTP_string(),
+			MTPVector<MTPTranscriptionTimestamp>(), // transcription_timestamps
 			MTP_long(randomId),
 			MTPReplyMarkup(),
 			MTPVector<MTPMessageEntity>(),

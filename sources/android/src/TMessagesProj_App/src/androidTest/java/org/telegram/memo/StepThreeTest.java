@@ -36,10 +36,10 @@ public class StepThreeTest extends AndroidTestCase {
         assertFalse(PanelSearch.matches("ужки","кружки"));
     }
     public void testFrameRate(){
-        var a=org.telegram.utils.recorder.round.RoundProfiles.Profile.A;
-        assertTrue(org.telegram.utils.recorder.round.RoundRate.wide(a,60));
-        assertFalse(org.telegram.utils.recorder.round.RoundRate.wide(a,30));
-        assertFalse(org.telegram.utils.recorder.round.RoundRate.wide(org.telegram.utils.recorder.round.RoundProfiles.Profile.B,60));
+        var a=org.telegram.utils.recorder.normagram.RoundProfiles.Profile.A;
+        assertTrue(org.telegram.utils.recorder.normagram.RoundRate.wide(a,60));
+        assertFalse(org.telegram.utils.recorder.normagram.RoundRate.wide(a,30));
+        assertFalse(org.telegram.utils.recorder.normagram.RoundRate.wide(org.telegram.utils.recorder.normagram.RoundProfiles.Profile.B,60));
     }
     public void testMenuMigration() throws Exception{
         var old=new JSONArray("[\"details\",\"msg_repeat\",\"msg_note\",\"msg_remind\",\"msg_more\",\"msg_author\",\"create\",\"ban\",\"msg_mine\"]");

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.test.AndroidTestCase;
 import org.json.*;
@@ -85,7 +86,7 @@ public class StepFourTest extends AndroidTestCase {
     }
 
     public void testWaiting() {
-        var user=new TLRPC.TL_user();
+        var user=new TLGen_User_user();
         user.id=46;
         var message=new TLRPC.TL_message();
         message.id=5;

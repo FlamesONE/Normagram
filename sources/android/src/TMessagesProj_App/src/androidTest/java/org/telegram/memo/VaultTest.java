@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.test.InstrumentationTestCase;
 import org.telegram.messenger.MessageObject;
@@ -98,7 +99,7 @@ public class VaultTest extends InstrumentationTestCase {
         full.message="жирный";
         full.date=1700000500;
         full.flags=256;
-        full.peer_id=new TLRPC.TL_peerUser();
+        full.peer_id=new TLGen_Peer_peerUser();
         full.peer_id.user_id=42;
         full.from_id=full.peer_id;
         var key=new MemoStore.Key(OWNER,42,50);

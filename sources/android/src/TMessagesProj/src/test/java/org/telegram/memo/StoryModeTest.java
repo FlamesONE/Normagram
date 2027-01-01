@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.json.JSONObject;
 import org.telegram.tgnet.tl.TL_stories;
@@ -26,8 +27,8 @@ public class StoryModeTest {
         if (!MemoBackup.merge(new JSONObject(), old).getBoolean("translucent")) throw new AssertionError();
         JSONObject explicit = MemoBackup.merge(new JSONObject(), old.put("translucent_explicit", true));
         if (MemoBackup.merge(explicit, new JSONObject()).getBoolean("translucent")) throw new AssertionError();
-        var read = new TL_stories.TL_stories_readStories();
-        var increment = new TL_stories.TL_stories_incrementStoryViews();
+        var read = new TLMethod_stories_readStories();
+        var increment = new TLMethod_stories_incrementStoryViews();
         if (StoryPrivacy.decision(read)!=null || StoryPrivacy.decision(increment)!=null) throw new AssertionError();
         if (!StoryPrivacy.decision(StoryPrivacy.view(read,true)) || StoryPrivacy.decision(StoryPrivacy.view(increment,false))) throw new AssertionError();
         System.out.println("PASS legacy settings, account overrides, 3 viewing modes, own stories, ghost override, both view requests, opacity");

@@ -305,9 +305,23 @@ bool Store::discardDates(Key key, Id from, Id till) {
 		" AND stamp BETWEEN ? AND ?", { key, till, {} });
 }
 
+bool Store::saveComments(Key post, const std::vector<Record> &comments) {
+	if (comments.empty()) return true;
+	if (!_db || !execute("BEGIN IMMEDIATE")) return false;
+	for (const auto &comment : comments) {
+		if (!saveComment(post, comment)) {
+			execute("ROLLBACK");
+			return false;
+		}
+	}
+	if (execute("COMMIT")) return true;
+	execute("ROLLBACK");
+	return false;
+}
+
 bool Store::saveComment(Key post, const Record &comment) {
 	if (!_db || post.account != comment.key.account || post.message <= 0 || comment.key.message <= 0) return false;
-	const auto stmt = statement("INSERT OR REPLACE INTO post_comments VALUES(?,?,?,?,?,?,?)");
+	const auto stmt = statement("INSERT INTO post_comments VALUES(?,?,?,?,?,?,?) ON CONFLICT(account,peer,mid,discussion,cid) DO UPDATE SET stamp=excluded.stamp,payload=excluded.payload WHERE stamp<>excluded.stamp OR payload<>excluded.payload");
 	return Bind(stmt, post)
 		&& sqlite3_bind_int64(stmt, 4, comment.key.peer) == SQLITE_OK
 		&& sqlite3_bind_int64(stmt, 5, comment.key.message) == SQLITE_OK

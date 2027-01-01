@@ -5,7 +5,7 @@ import java.util.HashMap;
 import org.telegram.messenger.*;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.*;
-import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.recorder.normagram.RoundVideoSession;
 
 public final class RoundDrafts {
     private record Key(long owner,long peer,long topic){}

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC.*;
@@ -15,7 +16,7 @@ public class MemoSnapshotTest {
 
     static TL_message message(String caption) {
         TL_message m = new TL_message();
-        m.peer_id = new TL_peerUser();
+        m.peer_id = new TLGen_Peer_peerUser();
         m.peer_id.user_id = 42;
         m.id = 7;
         m.message = caption;
@@ -47,7 +48,7 @@ public class MemoSnapshotTest {
         row.buttons.add(button);
         keyboard.rows.add(row);
         m.reply_markup = keyboard;
-        m.reactions = new TL_messageReactions();
+        m.reactions = new TLGen_MessageReactions_messageReactions();
         var count = new TL_reactionCount();
         var reaction = new TL_reactionEmoji();
         reaction.emoticon = "👍";
@@ -102,10 +103,10 @@ public class MemoSnapshotTest {
         dice.emoticon = "🎲";
         check(dice);
         var geo = new TL_messageMediaGeo();
-        geo.geo = new TL_geoPoint();
+        geo.geo = new TLGen_GeoPoint_geoPoint();
         check(geo);
         var link = new TL_messageMediaWebPage();
-        link.webpage = new TL_webPage();
+        link.webpage = new TLGen_WebPage_webPage();
         link.webpage.flags = 12;
         link.webpage.url = link.webpage.display_url = "https://example.org";
         link.webpage.title = "Example";
@@ -120,10 +121,10 @@ public class MemoSnapshotTest {
         contact.first_name = contact.last_name = contact.phone_number = contact.vcard = "Test";
         check(contact);
         var poll = new TL_messageMediaPoll();
-        poll.poll = new TL_poll();
+        poll.poll = new TLGen_Poll_poll();
         poll.poll.question = new TL_textWithEntities();
         poll.poll.question.text = "Tea?";
-        poll.results = new TL_pollResults();
+        poll.results = new TLGen_PollResults_pollResults();
         check(poll);
         System.out.println("PASS 13 TL media types, original bytes, rank, boosts, via bot, album, quote, reply, keyboard, reactions, emoji");
     }

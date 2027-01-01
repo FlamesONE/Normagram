@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.util.Base64;
 import org.json.*;
@@ -23,7 +24,7 @@ final class CopyMessages {
             m.flags|=TLRPC.MESSAGE_FLAG_REPLY;m.reply_to=new TLRPC.TL_messageReplyHeader();m.reply_to.reply_to_msg_id=b.optInt("reply");
         }
         if(!b.optString("forwardName").isEmpty()){
-            m.fwd_from=new TLRPC.TL_messageFwdHeader();m.fwd_from.from_name=b.optString("forwardName");
+            m.fwd_from=new TLGen_MessageFwdHeader_messageFwdHeader();m.fwd_from.from_name=b.optString("forwardName");
             m.fwd_from.date=b.optInt("forwardDate");m.flags|=4;
         }
         var entities=b.optJSONArray("entities");
@@ -49,7 +50,7 @@ final class CopyMessages {
         var reactions=b.optJSONArray("reactions");
         for(int i=0;reactions!=null && i<reactions.length();i++){
             var r=reactions.optJSONObject(i);if(r==null)continue;
-            if(m.reactions==null)m.reactions=new TLRPC.TL_messageReactions();
+            if(m.reactions==null)m.reactions=new TLGen_MessageReactions_messageReactions();
             var count=new TLRPC.TL_reactionCount();count.count=r.optInt("count");
             var emoji=new TLRPC.TL_reactionEmoji();emoji.emoticon=r.optString("emoji");count.reaction=emoji;
             m.reactions.results.add(count);
@@ -78,7 +79,7 @@ final class CopyMessages {
                     var a=new TLRPC.TL_documentAttributeVideo();a.round_message=type.equals("round");
                     a.w=w;a.h=h;a.duration=b.optInt("duration",1);doc.attributes.add(a);
                 } else if(type.equals("sticker")){
-                    var a=new TLRPC.TL_documentAttributeSticker();a.alt=b.optString("stickerEmoji");a.stickerset=new TLRPC.TL_inputStickerSetEmpty();doc.attributes.add(a);
+                    var a=new TLRPC.TL_documentAttributeSticker();a.alt=b.optString("stickerEmoji");a.stickerset=new TLGen_InputStickerSet_inputStickerSetEmpty();doc.attributes.add(a);
                     var size=new TLRPC.TL_documentAttributeImageSize();size.w=w;size.h=h;doc.attributes.add(size);
                 }
             }
@@ -86,10 +87,10 @@ final class CopyMessages {
         }
         m.flags|=512;
     }
-    static TLRPC.Peer peer(long id) {
-        if(id < -CopyHistory.CHANNEL){var p=new TLRPC.TL_peerChannel();p.channel_id=-CopyHistory.localId(id);return p;}
-        if(id<0){var p=new TLRPC.TL_peerChat();p.chat_id=-id;return p;}
-        var p=new TLRPC.TL_peerUser();p.user_id=id;return p;
+    static TLGen_Peer peer(long id) {
+        if(id < -CopyHistory.CHANNEL){var p=new TLGen_Peer_peerChannel();p.channel_id=-CopyHistory.localId(id);return p;}
+        if(id<0){var p=new TLGen_Peer_peerChat();p.chat_id=-id;return p;}
+        var p=new TLGen_Peer_peerUser();p.user_id=id;return p;
     }
     static MessageObject restore(CopyScan s,int slot,int id,int date,JSONObject b,boolean reply) throws Exception {
         var m=decode(b,s.owner,s.restricted);

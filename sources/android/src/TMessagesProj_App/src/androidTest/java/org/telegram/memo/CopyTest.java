@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.test.AndroidTestCase;
 import android.database.sqlite.*;
@@ -44,8 +45,8 @@ public class CopyTest extends AndroidTestCase {
     }
     String run(Server s) throws Exception {
         return scan.run(s,()->{
-            var request=new org.telegram.tgnet.TLRPC.TL_messages_deleteHistory();
-            request.peer=new org.telegram.tgnet.TLRPC.TL_inputPeerUser();
+            var request=new TLMethod_messages_deleteHistory();
+            request.peer=new TLGen_InputPeer_inputPeerUser();
             request.peer.user_id=88;
             org.telegram.tgnet.ConnectionsManager.dispatch(0,request,response->fail(),()->sent++);
         });
@@ -185,10 +186,24 @@ public class CopyTest extends AndroidTestCase {
             db.execSQL("INSERT INTO deleted(account,dialog,mid,data,body) VALUES(44,7,1,x'01','before')");
             db.execSQL("INSERT INTO edits VALUES(44,7,1,5,'edit')");
         }
-        reopen();assertEquals(9,store.db.getVersion());
+        reopen();assertEquals(10,store.db.getVersion());
         assertEquals("before",store.page(44,7,0,1,1).get(0).text());
         assertEquals("edit",store.versions(new MemoStore.Key(44,7,1)).get(0).text());
     }
+    public void testCommentsAfterRestartAndRemoval() throws Exception {
+        var first = new MemoStore.Key(44, 7, 1);
+        var other = new MemoStore.Key(45, 7, 1);
+        for (long account : new long[]{44, 45}) {
+            store.db.execSQL("INSERT INTO post_comments VALUES(?,7,1,-55,2,100,'Alice','test',0)", new Object[]{account});
+        }
+        store.close();
+        reopen();
+        assertTrue(PostComments.has(store, first));
+        store.remove(first);
+        assertFalse(PostComments.has(store, first));
+        assertTrue(PostComments.has(store, other));
+    }
+
     void createSix(SQLiteDatabase db) {
             if (db.getVersion() == 0) {
                 db.execSQL("CREATE TABLE deleted(account INTEGER,dialog INTEGER,mid INTEGER,topic INTEGER,date INTEGER," +
@@ -233,20 +248,20 @@ public class CopyTest extends AndroidTestCase {
         switch(type){
             case 0:
                 m.media=new TLRPC.TL_messageMediaGeo();
-                m.media.geo=new TLRPC.TL_geoPoint();m.media.geo.lat=43.23;m.media.geo._long=76.95;break;
+                m.media.geo=new TLGen_GeoPoint_geoPoint();m.media.geo.lat=43.23;m.media.geo._long=76.95;break;
             case 1:
                 m.media=new TLRPC.TL_messageMediaContact();m.media.first_name="Анна";m.media.last_name="Иванова";
                 m.media.phone_number="15550100000";m.media.vcard="";break;
             case 2:
-                var p=new TLRPC.TL_messageMediaPoll();p.poll=new TLRPC.TL_poll();p.poll.id=99;
+                var p=new TLRPC.TL_messageMediaPoll();p.poll=new TLGen_Poll_poll();p.poll.id=99;
                 p.poll.question.text="Когда встречаемся?";
                 for(String name:new String[]{"В субботу","В воскресенье"}){
                     var a=new TLRPC.TL_pollAnswer();a.text=new TLRPC.TL_textWithEntities();a.text.text=name;
                     a.option=new byte[]{(byte)p.poll.answers.size()};p.poll.answers.add(a);
                 }
-                p.results=new TLRPC.TL_pollResults();m.media=p;break;
+                p.results=new TLGen_PollResults_pollResults();m.media=p;break;
             default:
-                var page=new TLRPC.TL_webPage();page.flags=14;page.url="https://example.org";page.display_url="example.org";
+                var page=new TLGen_WebPage_webPage();page.flags=14;page.url="https://example.org";page.display_url="example.org";
                 page.site_name="Путешествия";page.title="Горные озёра";page.description="Маршруты выходного дня";
                 m.message=page.url;m.media=new TLRPC.TL_messageMediaWebPage();m.media.webpage=page;
         }

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.SharedPreferences;
 import org.telegram.messenger.*;
@@ -9,8 +10,8 @@ public final class Observed {
         return ApplicationLoader.applicationContext.getSharedPreferences("observed_" + Memo.account(slot),0);
     }
 
-    public static void seen(int slot, long user, TLRPC.UserStatus status) {
-        if (status instanceof TLRPC.TL_userStatusOffline && ChatOptions.on("save_last_seen"))
+    public static void seen(int slot, long user, TLGen_UserStatus status) {
+        if (status instanceof TLGen_UserStatus_userStatusOffline && ChatOptions.on("save_last_seen"))
             save(slot,"s"+user,status.expires);
     }
 

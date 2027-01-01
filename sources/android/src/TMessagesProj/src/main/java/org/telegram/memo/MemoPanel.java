@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.app.Activity;
 import android.content.Context;
@@ -699,9 +700,9 @@ public final class MemoPanel extends BaseFragment {
             msg.flags = 259;
             msg.dialog_id = 1;
             msg.date = (int) (System.currentTimeMillis() / 1000) - 60 * (2 - i);
-            msg.from_id = new org.telegram.tgnet.TLRPC.TL_peerUser();
+            msg.from_id = new TLGen_Peer_peerUser();
             msg.from_id.user_id = self;
-            msg.peer_id = new org.telegram.tgnet.TLRPC.TL_peerUser();
+            msg.peer_id = new TLGen_Peer_peerUser();
             msg.peer_id.user_id = self;
             msg.message = getString(i == 0 ? R.string.NormaPreviewBubble : R.string.NormaPreviewReply);
             var obj = new MessageObject(currentAccount, msg, true, false);

@@ -899,4 +899,6 @@
     <string name="NormaAvailable">Доступна новая версия Normagram</string>
     <string name="NormaSavedComments">Сохранённые комментарии</string>
     <string name="NormaCheckUpdate">Проверить обновления</string>
+    <string name="NormaStockCamera">Камера Telegram</string>
+    <string name="NormaStockCameraInfo">Фигуры и двойная камера на совместимых устройствах. Откройте чат заново. Эффекты и черновики камеры Normagram будут недоступны.</string>
 </resources>

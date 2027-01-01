@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.json.*;
 import org.telegram.messenger.*;
@@ -57,14 +58,14 @@ class CopyHistory implements Source {
             return now-last>=60000;
         }
     }
-    TLRPC.messages_Messages history(long peer,int offset,int limit) throws Exception {
+    TLGen_messages_Messages history(long peer,int offset,int limit) throws Exception {
         int failures=0;
         while(true) {
             check();
             while(!ApplicationLoader.isNetworkOnlineRealtime()) waitFor(2000);
-            var req=new TLRPC.TL_messages_getHistory();
+            var req=new TLMethod_messages_getHistory();
             req.peer=controller.getInputPeer(peer);
-            if(req.peer==null || req.peer instanceof TLRPC.TL_inputPeerEmpty) throw new IOException();
+            if(req.peer==null || req.peer instanceof TLGen_InputPeer_inputPeerEmpty) throw new IOException();
             req.limit=limit;req.offset_id=offset;
             var result=new ArrayBlockingQueue<Object>(1);
             var network=ConnectionsManager.getInstance(slot);
@@ -89,7 +90,7 @@ class CopyHistory implements Source {
                 if(reason==null || !reason.startsWith("FLOOD_")) failures++;
                 continue;
             }
-            if(!(value instanceof TLRPC.messages_Messages data) || data instanceof TLRPC.TL_messages_messagesNotModified) throw new IOException();
+            if(!(value instanceof TLGen_messages_Messages data) || data instanceof TLGen_messages_Messages_messagesNotModified) throw new IOException();
             controller.putUsers(data.users,false);controller.putChats(data.chats,false);
             if(controller.isPeerNoForwards(peer) && !scan.restricted) throw new IOException();
             return data;
@@ -100,11 +101,11 @@ class CopyHistory implements Source {
         page.clear();
         var rows=new ArrayList<Item>();
         for(var m:data.messages) {
-            if(m.action instanceof TLRPC.TL_messageActionChannelMigrateFrom) previous=m.action.chat_id;
+            if(m.action instanceof TLGen_MessageAction_messageActionChannelMigrateFrom) previous=m.action.chat_id;
             page.put(m.id,m);
             rows.add(new Item(m.id,m.date,body(m)));
         }
-        return new Page(data instanceof TLRPC.TL_messages_messages?rows.size():data.count,rows);
+        return new Page(data instanceof TLGen_messages_Messages_messages?rows.size():data.count,rows);
     }
     JSONObject text(TLRPC.Message m) throws Exception {
         var entities=new JSONArray();

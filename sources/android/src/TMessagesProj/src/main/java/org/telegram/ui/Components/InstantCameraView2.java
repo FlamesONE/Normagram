@@ -49,7 +49,7 @@ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.voip.CellFlickerDrawable;
 import org.telegram.ui.Stories.recorder.FlashViews;
-import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.recorder.normagram.RoundVideoSession;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -392,7 +392,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     public boolean canRestoreDraft(){return session==null && !secretChat;}
     public void restoreDraft(RoundVideoSession.Draft draft){openSession(true,draft);}
 
-    private final org.telegram.utils.recorder.round.RoundLight recordingLight = new org.telegram.utils.recorder.round.RoundLight();
+    private final org.telegram.utils.recorder.normagram.RoundLight recordingLight = new org.telegram.utils.recorder.normagram.RoundLight();
 
     private void openSession(boolean fromPaused,RoundVideoSession.Draft draft) {
         if (session != null) return;
@@ -426,7 +426,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setOutputResolution(activeOutputResolution)
                 .setVideoBitrate(SharedSettings.roundVideoVideoBitrate.get())
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
-                .setFrameRate(org.telegram.utils.recorder.round.RoundLight.rate(RoundVideoSession.CameraFacing.FRONT))
+                .setFrameRate(org.telegram.utils.recorder.normagram.RoundLight.rate(RoundVideoSession.CameraFacing.FRONT))
                 .setSizeLimit(org.telegram.messenger.MessagesController.getInstance(currentAccount).config.roundVideoMaxSize.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
                 .setAppendOnlyOutput(secretChat)
@@ -777,7 +777,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 updateRecordingUiFrame();
                 if (!startedNotificationSent) {
                     startedNotificationSent = true;
-                    float lux = org.telegram.utils.recorder.round.RoundLight.lux();
+                    float lux = org.telegram.utils.recorder.normagram.RoundLight.lux();
                     if (lux >= 0 && lux < 10 && !info.isFlashEnabled() &&
                             (capabilities == null || capabilities.getActiveFacing() == RoundVideoSession.CameraFacing.FRONT)) {
                         if(org.telegram.memo.VoicePlayback.light())session.setFlashEnabled(true);
@@ -1114,6 +1114,20 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         if (videoEditedInfo != null) videoEditedInfo.muted = muted;
         muteImageView.animate().cancel();
         muteImageView.animate().alpha(muted ? 1f : 0f).setDuration(180L).start();
+    }
+
+    public void vmHoldZoom(float k) {
+        if (session != null) session.setZoomRatio(1f + (session.zoomScale().max - 1f) * k);
+    }
+
+    public float vmVideoBottomInWindow() {
+        int[] position = new int[2];
+        textureView.getLocationInWindow(position);
+        return position[1] + textureView.getHeight();
+    }
+
+    public void vmHoldZoomEnd() {
+        if (session != null) session.setZoomRatio(1f);
     }
 
     private boolean handleZoomTouch(View view, MotionEvent event) {

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -39,11 +40,11 @@ public final class VaultJob {
                     if (found==null) found=id>0?MessagesStorage.getInstance(slot).getUserSync(id):MessagesStorage.getInstance(slot).getChatSync(-id);
                     if (found!=null) return found;
                 }
-                return new TLRPC.TL_null();
+                return new TLGen_Null();
             });
         }
 
-        @Override public boolean channel(long dialog) {return !(peer(dialog) instanceof TLRPC.Chat chat) || ChatObject.isChannel(chat);}
+        @Override public boolean channel(long dialog) {return !(peer(dialog) instanceof TLGen_Chat chat) || ChatObject.isChannel(chat);}
 
         private final Map<Long,Boolean> personal=new HashMap<>();
 
@@ -69,14 +70,14 @@ public final class VaultJob {
             for (int slot=0;slot<UserConfig.MAX_ACCOUNT_COUNT;slot++) {
                 if (Memo.account(slot)!=owner) continue;
                 if (dialog>0) return personal(slot,dialog);
-                return (!(peer(dialog) instanceof TLRPC.Chat chat) || chat.min || chat.noforwards);
+                return (!(peer(dialog) instanceof TLGen_Chat chat) || chat.min || chat.noforwards);
             }
             return true;
         }
 
         @Override public String name(long owner,long dialog) {
             var found=peer(dialog);
-            return found instanceof TLRPC.User user?UserObject.getUserName(user):found instanceof TLRPC.Chat chat?chat.title:"";
+            return found instanceof TLGen_User user?UserObject.getUserName(user):found instanceof TLGen_Chat chat?chat.title:"";
         }
     }
 

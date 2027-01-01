@@ -202,6 +202,14 @@ void Controller::showAccount(
 				highlight,
 				std::move(oldContentCache));
 
+			_widget.setSimLock(session->updates().simRestricted());
+			session->updates().simRestrictionChanges(
+			) | rpl::on_next([=](bool restricted) {
+				_widget.setSimLock(restricted);
+				checkLockByTerms();
+				_widget.updateGlobalMenu();
+			}, _sessionController->lifetime());
+
 			session->updates().isIdleValue(
 			) | rpl::filter([=](bool idle) {
 				return !idle;
@@ -283,6 +291,8 @@ void Controller::checkLockByTerms() {
 			_termsBox->closeBox();
 		}
 		return;
+	} else if (Core::App().passcodeLocked() || _widget.simLocked()) {
+		return;
 	}
 	hideSettingsAndLayer(anim::type::instant);
 	Wallet::CloseWallet(&account().session());
@@ -302,6 +312,7 @@ void Controller::checkLockByTerms() {
 		if (const auto session = account().maybeSession()) {
 			session->api().acceptTerms(id);
 			session->unlockTerms();
+			Core::App().checkStartSettings();
 			if (!mention.isEmpty()) {
 				MentionClickHandler(mention).onClick({});
 			}
@@ -314,7 +325,11 @@ void Controller::checkLockByTerms() {
 	}, box->lifetime());
 
 	QObject::connect(box.get(), &QObject::destroyed, [=] {
-		crl::on_main(widget(), [=] { checkLockByTerms(); });
+		crl::on_main(widget(), [=] {
+			if (!_termsBox) {
+				checkLockByTerms();
+			}
+		});
 	});
 
 	_termsBox = box;
@@ -378,7 +393,8 @@ auto Controller::sessionControllerValue() const
 }
 
 bool Controller::locked() const {
-	if (Core::App().passcodeLocked()/* || Core::App().setupEmailLocked()*/) {
+	if (Core::App().passcodeLocked()/* || Core::App().setupEmailLocked()*/
+		|| _widget.simLocked()) {
 		return true;
 	} else if (const auto controller = sessionController()) {
 		return controller->session().termsLocked().has_value();
@@ -403,6 +419,7 @@ void Controller::clearPasscodeLock() {
 		showAccount(&Core::App().activeAccount());
 	} else {
 		_widget.clearPasscodeLock();
+		checkLockByTerms();
 	}
 }
 
@@ -738,6 +755,15 @@ void Controller::checkHighlightControl(const QString &id, QWidget *widget) {
 
 rpl::lifetime &Controller::lifetime() {
 	return _lifetime;
+}
+
+not_null<Controller*> EnsurePrimaryWindowFor(
+		not_null<Main::Account*> account) {
+	auto &app = Core::App();
+	if (!app.separateWindowFor(account)) {
+		app.domain().activate(account);
+	}
+	return app.ensureSeparateWindowFor(account);
 }
 
 } // namespace Window

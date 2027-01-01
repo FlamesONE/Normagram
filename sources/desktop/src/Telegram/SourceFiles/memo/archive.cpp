@@ -378,13 +378,15 @@ QJsonObject Decode(const Record &row) {
 		QByteArray::fromStdString(row.payload)).object();
 }
 
-static void SaveComment(Key post, HistoryItem *item) {
+static void SaveComment(Key post, HistoryItem *item, std::vector<Record> *page = nullptr) {
 	if (item->isService() || item->ttlDestroyAt()) return;
 	const auto body = item->originalText().text;
-	Database().saveComment(post, { Identity(item->history(), item->id), item->date(), Encode({
+	auto record = Record{ Identity(item->history(), item->id), item->date(), Encode({
 		{ u"name"_q, item->from()->name() },
 		{ u"text"_q, body.isEmpty() ? item->notificationText().text : body },
-	}) });
+	}) };
+	if (page) page->push_back(std::move(record));
+	else Database().saveComment(post, record);
 }
 
 // Called when the comments button first becomes visible. Only fetch one page,
@@ -436,14 +438,17 @@ void PrefetchComments(HistoryItem *post) {
 				page.match([](const MTPDmessages_messagesNotModified &) {}, [&](const auto &part) {
 					owner.processUsers(part.vusers());
 					owner.processChats(part.vchats());
+					auto rows = std::vector<Record>();
+					rows.reserve(part.vmessages().v.size());
 					for (const auto &m : part.vmessages().v) {
 						if (PeerFromMessage(m) != group || !IsServerMsgId(IdFromMessage(m))) continue;
 						const auto comment = owner.addNewMessage(m, MessageFlags(), NewMessageType::Existing);
 						if (comment && comment->inThread(root) && comment->id != root && Eligible(comment)
 								&& (!comment->media() || !comment->media()->ttlSeconds())) {
-							SaveComment(key, comment);
+							SaveComment(key, comment, &rows);
 						}
 					}
+					Database().saveComments(key, rows);
 				});
 			}).send();
 		}).send();

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
@@ -55,7 +56,7 @@ final class MemoSnapshot {
                 || "video/webm".equals(doc.mime_type) && "sticker.webm".equalsIgnoreCase(name)) {
             var sticker = new TLRPC.TL_documentAttributeSticker();
             sticker.alt = "";
-            sticker.stickerset = new TLRPC.TL_inputStickerSetEmpty();
+            sticker.stickerset = new TLGen_InputStickerSet_inputStickerSetEmpty();
             doc.attributes.add(sticker);
         }
     }

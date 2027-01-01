@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.Context;
 import android.widget.Toast;
@@ -78,20 +79,20 @@ public final class Ghost {
     private static final java.util.Map<TLObject,Long> contentPeers =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    public static void content(TLRPC.TL_messages_readMessageContents request,long peer) {
+    public static void content(TLMethod_messages_readMessageContents request,long peer) {
         contentPeers.put(request,peer);
     }
 
     private static long peer(TLObject request) {
-        if (request instanceof TLRPC.TL_messages_readMessageContents) return contentPeers.getOrDefault(request,0L);
-        if (request instanceof TLRPC.TL_messages_getMessagesViews r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_messages_readHistory r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_messages_readDiscussion r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_messages_readMentions r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_messages_readReactions r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_messages_readPollVotes r) return DialogObject.getPeerDialogId(r.peer);
-        if (request instanceof TLRPC.TL_channels_readHistory r) return -r.channel.channel_id;
-        if (request instanceof TLRPC.TL_channels_readMessageContents r) return -r.channel.channel_id;
+        if (request instanceof TLMethod_messages_readMessageContents) return contentPeers.getOrDefault(request,0L);
+        if (request instanceof TLMethod_messages_getMessagesViews r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_messages_readHistory r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_messages_readDiscussion r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_messages_readMentions r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_messages_readReactions r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_messages_readPollVotes r) return DialogObject.getPeerDialogId(r.peer);
+        if (request instanceof TLMethod_channels_readHistory r) return -r.channel.channel_id;
+        if (request instanceof TLMethod_channels_readMessageContents r) return -r.channel.channel_id;
         return 0;
     }
 
@@ -105,39 +106,39 @@ public final class Ghost {
     }
 
     public static TLObject local(int slot, TLObject request) {
-        if (request instanceof TL_stories.TL_stories_readStories || request instanceof TL_stories.TL_stories_incrementStoryViews) {
+        if (request instanceof TLMethod_stories_readStories || request instanceof TLMethod_stories_incrementStoryViews) {
             if (Boolean.FALSE.equals(StoryPrivacy.decision(request))) return null;
-            if (request instanceof TL_stories.TL_stories_readStories) return new Vector<>(null);
-            return new TLRPC.TL_boolTrue();
+            if (request instanceof TLMethod_stories_readStories) return new Vector<>(null);
+            return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
         }
         if (manual.remove(request)) return null;
         JSONObject mode = MemoPrefs.ghost(Memo.account(slot));
-        if (request instanceof TLRPC.TL_messages_setTyping typing &&
-                hidden(slot, DialogObject.getPeerDialogId(typing.peer), "typing")) return new TLRPC.TL_boolTrue();
+        if (request instanceof TLMethod_messages_setTyping typing &&
+                hidden(slot, DialogObject.getPeerDialogId(typing.peer), "typing")) return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
         boolean enabled = mode.optBoolean("enabled");
         if (!enabled && !mode.has("exclusions") && !MemoPrefs.data().has("exclusions")) return null;
-        if (enabled && request instanceof TL_account.updateStatus status && !status.offline) {
-            if (mode.optBoolean("hide_online", true)) return new TLRPC.TL_boolTrue();
+        if (enabled && request instanceof TLMethod_account_updateStatus status && !status.offline) {
+            if (mode.optBoolean("hide_online", true)) return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
             afterAction(slot);
         }
-        if (enabled && mode.optBoolean("hide_typing", true) && request instanceof TLRPC.TL_messages_setEncryptedTyping)
-            return new TLRPC.TL_boolTrue();
-        if (!(request instanceof TLRPC.TL_messages_getMessagesViews || request instanceof TLRPC.TL_messages_readSavedHistory ||
-              request instanceof TLRPC.TL_messages_readHistory || request instanceof TLRPC.TL_messages_readMessageContents ||
-              request instanceof TLRPC.TL_messages_readMentions || request instanceof TLRPC.TL_messages_readReactions ||
-              request instanceof TLRPC.TL_messages_readPollVotes || request instanceof TLRPC.TL_channels_readHistory ||
-              request instanceof TLRPC.TL_channels_readMessageContents || request instanceof TLRPC.TL_messages_readDiscussion ||
-              request instanceof TLRPC.TL_messages_readEncryptedHistory)) return null;
+        if (enabled && mode.optBoolean("hide_typing", true) && request instanceof TLMethod_messages_setEncryptedTyping)
+            return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
+        if (!(request instanceof TLMethod_messages_getMessagesViews || request instanceof TLMethod_messages_readSavedHistory ||
+              request instanceof TLMethod_messages_readHistory || request instanceof TLMethod_messages_readMessageContents ||
+              request instanceof TLMethod_messages_readMentions || request instanceof TLMethod_messages_readReactions ||
+              request instanceof TLMethod_messages_readPollVotes || request instanceof TLMethod_channels_readHistory ||
+              request instanceof TLMethod_channels_readMessageContents || request instanceof TLMethod_messages_readDiscussion ||
+              request instanceof TLMethod_messages_readEncryptedHistory)) return null;
         if (hideRead(slot,peer(request))) {
-            if (request instanceof TLRPC.TL_messages_getMessagesViews views) views.increment = false;
-            if (request instanceof TLRPC.TL_messages_readSavedHistory) return new TLRPC.TL_boolTrue();
-            if (request instanceof TLRPC.TL_messages_readHistory || request instanceof TLRPC.TL_messages_readMessageContents)
-                return new TLRPC.TL_messages_affectedMessages();
-            if (request instanceof TLRPC.TL_messages_readMentions || request instanceof TLRPC.TL_messages_readReactions
-                    || request instanceof TLRPC.TL_messages_readPollVotes) return new TLRPC.TL_messages_affectedHistory();
-            if (request instanceof TLRPC.TL_channels_readHistory || request instanceof TLRPC.TL_channels_readMessageContents
-                    || request instanceof TLRPC.TL_messages_readDiscussion || request instanceof TLRPC.TL_messages_readEncryptedHistory)
-                return new TLRPC.TL_boolTrue();
+            if (request instanceof TLMethod_messages_getMessagesViews views) views.increment = false;
+            if (request instanceof TLMethod_messages_readSavedHistory) return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
+            if (request instanceof TLMethod_messages_readHistory || request instanceof TLMethod_messages_readMessageContents)
+                return new TLGen_messages_AffectedMessages();
+            if (request instanceof TLMethod_messages_readMentions || request instanceof TLMethod_messages_readReactions
+                    || request instanceof TLMethod_messages_readPollVotes) return new TLGen_messages_AffectedHistory();
+            if (request instanceof TLMethod_channels_readHistory || request instanceof TLMethod_channels_readMessageContents
+                    || request instanceof TLMethod_messages_readDiscussion || request instanceof TLMethod_messages_readEncryptedHistory)
+                return new org.telegram.tgnet.TLEnumObject<>(TLGen_Bool.boolTrue);
         }
         return null;
     }
@@ -150,7 +151,7 @@ public final class Ghost {
             pending.remove(uid);
             JSONObject current = MemoPrefs.ghost(uid);
             if (uid != Memo.account(slot) || !current.optBoolean("enabled") || !current.optBoolean("offline_after_online")) return;
-            TL_account.updateStatus request = new TL_account.updateStatus();
+            TLMethod_account_updateStatus request = new TLMethod_account_updateStatus();
             request.offline = true;
             ConnectionsManager.getInstance(slot).sendRequest(request, null);
         }, 300);
@@ -177,24 +178,24 @@ public final class Ghost {
     }
 
     public static void sent(int slot,TLObject request) {
-        if (request instanceof TL_account.updateStatus r && !r.offline) GhostSession.record(slot,0,R.string.NormaSentStatus);
-        if (request instanceof TLRPC.TL_messages_readHistory || request instanceof TLRPC.TL_channels_readHistory ||
-                request instanceof TLRPC.TL_messages_readDiscussion) GhostSession.record(slot,peer(request),R.string.NormaSentRead);
-        if (request instanceof TL_stories.TL_stories_readStories r) GhostSession.record(slot,DialogObject.getPeerDialogId(r.peer),R.string.NormaSentView);
-        if (request instanceof TL_stories.TL_stories_incrementStoryViews r) GhostSession.record(slot,DialogObject.getPeerDialogId(r.peer),R.string.NormaSentView);
+        if (request instanceof TLMethod_account_updateStatus r && !r.offline) GhostSession.record(slot,0,R.string.NormaSentStatus);
+        if (request instanceof TLMethod_messages_readHistory || request instanceof TLMethod_channels_readHistory ||
+                request instanceof TLMethod_messages_readDiscussion) GhostSession.record(slot,peer(request),R.string.NormaSentRead);
+        if (request instanceof TLMethod_stories_readStories r) GhostSession.record(slot,DialogObject.getPeerDialogId(r.peer),R.string.NormaSentView);
+        if (request instanceof TLMethod_stories_incrementStoryViews r) GhostSession.record(slot,DialogObject.getPeerDialogId(r.peer),R.string.NormaSentView);
     }
 
     static void listen(MessageObject obj){
         int slot=obj.currentAccount;
         if(obj.getId()<=0 || obj.memoDeleted || obj.memoCopy || obj.isSecretMedia())return;
-        TLObject request;
+        TLMethod<?> request;
         if(obj.messageOwner.peer_id.channel_id!=0){
-            var r=new TLRPC.TL_channels_readMessageContents();
+            var r=new TLMethod_channels_readMessageContents();
             r.channel=MessagesController.getInstance(slot).getInputChannel(obj.messageOwner.peer_id.channel_id);
             if(r.channel==null)return;
             r.id.add(obj.getId());request=r;
         }else{
-            var r=new TLRPC.TL_messages_readMessageContents();r.id.add(obj.getId());request=r;
+            var r=new TLMethod_messages_readMessageContents();r.id.add(obj.getId());request=r;
         }
         manual.add(request);
         ConnectionsManager.getInstance(slot).sendRequest(request,(response,error)->{
@@ -205,28 +206,28 @@ public final class Ghost {
     public static void read(int slot, long dialog, long topic, int max) {
         if (max <= 0 || DialogObject.isEncryptedDialog(dialog)) return;
         MessagesController controller = MessagesController.getInstance(slot);
-        TLRPC.InputPeer peer = controller.getInputPeer(dialog);
-        TLObject request;
+        TLGen_InputPeer peer = controller.getInputPeer(dialog);
+        TLMethod<?> request;
         if (topic > 1) {
-            var r = new TLRPC.TL_messages_readDiscussion();
+            var r = new TLMethod_messages_readDiscussion();
             r.peer = peer;
             r.msg_id = (int) topic;
             r.read_max_id = max;
             request = r;
-        } else if (peer instanceof TLRPC.TL_inputPeerChannel) {
-            var r = new TLRPC.TL_channels_readHistory();
+        } else if (peer instanceof TLGen_InputPeer_inputPeerChannel) {
+            var r = new TLMethod_channels_readHistory();
             r.channel = MessagesController.getInputChannel(peer);
             r.max_id = max;
             request = r;
         } else {
-            var r = new TLRPC.TL_messages_readHistory();
+            var r = new TLMethod_messages_readHistory();
             r.peer = peer;
             r.max_id = max;
             request = r;
         }
         manual.add(request);
         ConnectionsManager.getInstance(slot).sendRequest(request, (response, error) -> {
-            if (response instanceof TLRPC.TL_messages_affectedMessages result)
+            if (response instanceof TLGen_messages_AffectedMessages result)
                 controller.processNewDifferenceParams(-1, result.pts, -1, result.pts_count);
         });
     }

@@ -74,8 +74,8 @@ python3 scripts/sources.py restore desktop
 
 | Платформа | Базовая версия | Код Normagram | Лицензия |
 | --- | --- | --- | --- |
-| Android · ARM64 | [Telegram 13.4.6](https://github.com/TelegramMessenger/Telegram-Android/tree/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7) | [Android](sources/android/src) · [Архив](sources/android/src/TMessagesProj/src/main/java/org/telegram/memo) | [GPL v2](sources/android/LICENSE) |
-| macOS · Apple Silicon | [Telegram Desktop 7.5.4](https://github.com/telegramdesktop/tdesktop/tree/be80088b699f1e9e3f1a1c1f9cc7302d97978441) | [Desktop](sources/desktop/src) · [Архив](sources/desktop/src/Telegram/SourceFiles/memo) | [GPL v3](sources/desktop/LICENSE) |
+| Android · ARM64 | [Telegram 13.5.0](https://github.com/TelegramMessenger/Telegram-Android/tree/6121048fa20114a8a44534ffad0758a5587be63d) | [Android](sources/android/src) · [Архив](sources/android/src/TMessagesProj/src/main/java/org/telegram/memo) | [GPL v2](sources/android/LICENSE) |
+| macOS · Apple Silicon | [Telegram Desktop 7.6.0](https://github.com/telegramdesktop/tdesktop/tree/9c7a5c6e2981217889822d18931b10a25316fadd) | [Desktop](sources/desktop/src) · [Архив](sources/desktop/src/Telegram/SourceFiles/memo) | [GPL v3](sources/desktop/LICENSE) |
 
 [План функций](docs/FEATURES.md) и [сценарии интерфейса](docs/UX.md) включают идеи в разработке. Реализованные изменения находятся в каталоге [sources](sources).
 

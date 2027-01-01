@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.telegram.tgnet.TLRPC.*;
 
@@ -23,7 +24,7 @@ public class EditContentTest {
         if (!EditContent.changed(first,second) || !EditContent.changed(second,third) || EditContent.changed(third,third)
                 || EditContent.changed(third,second)) throw new AssertionError();
         var next=photo(2,"New caption",102);
-        next.reactions=new TL_messageReactions();
+        next.reactions=new TLGen_MessageReactions_messageReactions();
         next.views=12;
         next.reply_markup=new TL_replyInlineMarkup();
         if (EditContent.changed(third,next)) throw new AssertionError();

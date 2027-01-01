@@ -3,7 +3,7 @@ package org.telegram.memo;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.utils.recorder.round.RoundVideoSession.CameraResolution;
+import org.telegram.utils.recorder.normagram.RoundVideoSession.CameraResolution;
 
 import static org.telegram.utils.settings.SharedSettings.*;
 

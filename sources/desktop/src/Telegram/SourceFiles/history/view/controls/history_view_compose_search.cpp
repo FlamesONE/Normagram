@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_messages_search_merged.h"
 #include "boxes/peer_list_box.h"
 #include "core/click_handler_types.h"
+#include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/data_message_reactions.h"
 #include "data/data_saved_messages.h"
@@ -55,6 +56,12 @@ using SearchRequest = Api::MessagesSearchMerged::Request;
 	return false;
 }
 
+[[nodiscard]] PeerListRowId SearchRowId(FullMsgId id) {
+	return PeerListRowId(peerIsChannel(id.peer)
+		? id.msg.bare
+		: (id.msg - ServerMaxMsgId).bare);
+}
+
 class Row final : public PeerListRow {
 public:
 	explicit Row(std::unique_ptr<Dialogs::FakeRow> fakeRow);
@@ -72,7 +79,7 @@ private:
 Row::Row(std::unique_ptr<Dialogs::FakeRow> fakeRow)
 : PeerListRow(
 	fakeRow->searchInChat().history()->peer,
-	fakeRow->item()->fullId().msg.bare)
+	SearchRowId(fakeRow->item()->fullId()))
 , _fakeRow(std::move(fakeRow)) {
 }
 
@@ -114,7 +121,7 @@ public:
 	void loadMoreRows() override;
 
 	void setContent(PeerListContent *content);
-	void addItems(const MessageIdsList &ids, bool clear);
+	void addItems(gsl::span<const FullMsgId> ids, bool clear);
 	void setQuery(const QString &query);
 
 	[[nodiscard]] rpl::producer<FullMsgId> showItemRequests() const;
@@ -143,7 +150,7 @@ Main::Session &ListController::session() const {
 void ListController::prepare() {
 	_history->owner().itemRemoved(
 	) | rpl::on_next([=](not_null<const HistoryItem*> item) {
-		const auto id = PeerListRowId(item->fullId().msg.bare);
+		const auto id = SearchRowId(item->fullId());
 		const auto row = delegate()->peerListFindRow(id);
 		if (row && static_cast<Row*>(row)->fakeRow()->item() == item) {
 			delegate()->peerListRemoveRow(row);
@@ -215,12 +222,10 @@ rpl::producer<> ListController::resetScrollRequests() const {
 	return _resetScrollRequests.events();
 }
 
-void ListController::addItems(const MessageIdsList &ids, bool clear) {
+void ListController::addItems(gsl::span<const FullMsgId> ids, bool clear) {
 	if (clear) {
 		_resetScrollRequests.fire({});
-		for (auto i = 0; i != delegate()->peerListFullRowsCount();) {
-			delegate()->peerListRemoveRow(delegate()->peerListRowAt(i));
-		}
+		_content->clearRows();
 	}
 
 	const auto &owner = _history->owner();
@@ -323,7 +328,7 @@ public:
 		const QString &query);
 
 	void setInnerFocus();
-	void setQuery(const QString &query);
+	void setQuery(const QString &query, PeerData *from);
 
 	[[nodiscard]] rpl::producer<SearchRequest> searchRequests() const;
 	[[nodiscard]] rpl::producer<PeerData*> fromValue() const;
@@ -339,6 +344,7 @@ protected:
 	void keyPressEvent(QKeyEvent *e) override;
 
 private:
+	void setupQueryChangedCallback();
 	void clearItems();
 	void refreshTags();
 	void updateSize();
@@ -412,10 +418,15 @@ TopBar::TopBar(
 		p.fillRect(r, st::dialogsBg);
 	}, lifetime());
 
-	_select->setQueryChangedCallback([=](const QString &) {
-		_queryChanges.fire({});
-		requestSearchDelayed();
-	});
+	setupQueryChangedCallback();
+
+	const auto focused = lifetime().make_state<rpl::variable<bool>>();
+	_select->setFocusedChangedCallback([=](bool value) { *focused = value; });
+	SetupSearchResultMenuShortcut(
+		_select.get(),
+		window,
+		focused->value(),
+		queryChanges());
 
 	_select->setSubmittedCallback([=](Qt::KeyboardModifiers) {
 		requestSearch();
@@ -450,7 +461,18 @@ void TopBar::updateSize() {
 	resize(parentWidget()->width(), height);
 }
 
-void TopBar::setQuery(const QString &query) {
+void TopBar::setupQueryChangedCallback() {
+	_select->setQueryChangedCallback([=](const QString &) {
+		requestSearchDelayed();
+		_queryChanges.fire({});
+	});
+}
+
+void TopBar::setQuery(const QString &query, PeerData *from) {
+	if (from) {
+		_searchTimer.cancel();
+		_select->setQueryChangedCallback(nullptr);
+	}
 	if (auto tags = Data::SearchTagsFromQuery(query); !tags.empty()) {
 		if (_searchTagsSelected != tags) {
 			_searchTagsSelected = std::move(tags);
@@ -459,6 +481,11 @@ void TopBar::setQuery(const QString &query) {
 		_select->setQuery(QString());
 	} else {
 		_select->setQuery(query);
+	}
+	if (from) {
+		setupQueryChangedCallback();
+		_queryChanges.fire({});
+		setFrom(from);
 	}
 }
 
@@ -609,12 +636,9 @@ void TopBar::requestSearchDelayed() {
 		_from.current(),
 		_searchTagsSelected
 	};
-	if (_typedRequests.contains(search)) {
-		requestSearch(false);
-		return;
-	}
-
-	_searchTimer.callOnce(AutoSearchTimeout);
+	// Opening a cached result can destroy the field during an edit.
+	const auto known = _typedRequests.contains(search);
+	_searchTimer.callOnce(known ? 0 : AutoSearchTimeout);
 }
 
 rpl::producer<SearchRequest> TopBar::searchRequests() const {
@@ -664,6 +688,7 @@ public:
 	void setTotal(int total, int current);
 	int currentIndex() const { return _current.current() - 1; }
 	void setCurrent(int current);
+	void removeItem(Index index, int total);
 
 	[[nodiscard]] rpl::producer<Index> showItemRequests() const;
 	[[nodiscard]] rpl::producer<> showCalendarRequests() const;
@@ -697,7 +722,9 @@ private:
 	base::unique_qptr<Ui::FlatLabel> _counter;
 
 	int _total = -1;
+	bool _currentRemoved = false;
 	rpl::variable<int> _current = 0;
+	rpl::event_stream<Index> _showItemRequests;
 };
 
 BottomBar::BottomBar(not_null<Ui::RpWidget*> parent, bool fastShowChooseFrom)
@@ -759,9 +786,11 @@ BottomBar::BottomBar(not_null<Ui::RpWidget*> parent, bool fastShowChooseFrom)
 		p.fillRect(r, st::dialogsBg);
 	}, lifetime());
 
+	const auto nextStep = [=] { return _currentRemoved ? 0 : 1; };
 	_current.value(
 	) | rpl::on_next([=](int current) {
-		const auto nextDisabled = (current <= 0) || (current >= _total);
+		const auto nextDisabled = (current <= 0)
+			|| (current + nextStep() > _total);
 		const auto prevDisabled = (current <= 1);
 		_next.enabled = !nextDisabled;
 		_previous.enabled = !prevDisabled;
@@ -783,10 +812,10 @@ BottomBar::BottomBar(not_null<Ui::RpWidget*> parent, bool fastShowChooseFrom)
 	}, lifetime());
 
 	rpl::merge(
-		_next->clicks() | rpl::map_to(1),
+		_next->clicks() | rpl::map(nextStep),
 		_previous->clicks() | rpl::map_to(-1)
 	) | rpl::on_next([=](int way) {
-		_current = _current.current() + way;
+		setCurrent(_current.current() + way);
 	}, lifetime());
 }
 
@@ -824,7 +853,18 @@ void BottomBar::setTotal(int total, int current) {
 }
 
 void BottomBar::setCurrent(int current) {
+	_currentRemoved = false;
 	_current.force_assign(current);
+	_showItemRequests.fire(current - 1);
+}
+
+void BottomBar::removeItem(Index index, int total) {
+	_total = total;
+	const auto current = _current.current();
+	if (index == current - 1) {
+		_currentRemoved = true;
+	}
+	_current.force_assign((index < current - 1) ? (current - 1) : current);
 }
 
 void BottomBar::updateText(int current) {
@@ -834,7 +874,7 @@ void BottomBar::updateText(int current) {
 		_counter->setText(tr::lng_search_messages_n_of_amount(
 			tr::now,
 			lt_n,
-			QString::number(current),
+			QString::number(std::min(current, _total)),
 			lt_amount,
 			QString::number(_total)));
 	} else {
@@ -843,7 +883,7 @@ void BottomBar::updateText(int current) {
 }
 
 rpl::producer<BottomBar::Index> BottomBar::showItemRequests() const {
-	return _current.changes() | rpl::map(rpl::mappers::_1 - 1);
+	return _showItemRequests.events();
 }
 
 rpl::producer<> BottomBar::showCalendarRequests() const {
@@ -876,6 +916,27 @@ void BottomBar::buttonCalendarToggleOn(rpl::producer<bool> &&visible) {
 
 } // namespace
 
+void SetupSearchResultMenuShortcut(
+		not_null<Ui::RpWidget*> field,
+		not_null<Window::SessionController*> window,
+		rpl::producer<bool> focused,
+		rpl::producer<> queryChanges) {
+	auto selected = rpl::merge(
+		window->activeChatEntryChanges() | rpl::map([=](
+				const Dialogs::RowDescriptor &row) {
+			return IsServerMsgId(row.fullId.msg) && Ui::InFocusChain(field);
+		}),
+		std::move(queryChanges) | rpl::map_to(false));
+	rpl::combine(
+		std::move(focused),
+		std::move(selected),
+		rpl::mappers::_1 && rpl::mappers::_2
+	) | rpl::distinct_until_changed(
+	) | rpl::on_next([=](bool enabled) {
+		Shortcuts::SetHighlightedMenuShortcut(field, enabled);
+	}, field->lifetime());
+}
+
 class ComposeSearch::Inner final {
 public:
 	Inner(
@@ -888,7 +949,7 @@ public:
 
 	void hideAnimated();
 	void setInnerFocus();
-	void setQuery(const QString &query);
+	void setQuery(const QString &query, PeerData *from);
 	void setTopMsgId(MsgId topMsgId);
 	void setSearchFilter(Api::SearchFilter filter);
 	void setCalendarChat(const Dialogs::Key &chat);
@@ -1036,6 +1097,10 @@ ComposeSearch::Inner::Inner(
 	_apiSearch.nextFounds(
 	) | rpl::on_next([=] {
 		combine();
+		if (_pendingJump.data.token == _apiSearch.messages().nextToken) {
+			// Activating a search result may switch the chat.
+			_pendingJump.jumps.fire_copy(_pendingJump.data.index);
+		}
 	}, _topBar->lifetime());
 
 	rpl::merge(
@@ -1079,6 +1144,24 @@ ComposeSearch::Inner::Inner(
 			more();
 		}
 	}, _list.container->lifetime());
+
+	const auto migrated = history->migrateFrom();
+	history->owner().itemRemoved(
+	) | rpl::filter([=](not_null<const HistoryItem*> item) {
+		return (item->history() == history) || (item->history() == migrated);
+	}) | rpl::on_next([=](not_null<const HistoryItem*> item) {
+		const auto index = _apiSearch.removeFound(item->fullId());
+		if (!index) {
+			return;
+		}
+		auto &pending = _pendingJump.data;
+		if (*index < pending.index) {
+			--pending.index;
+		} else if (*index == pending.index) {
+			pending = {};
+		}
+		_bottomBar->removeItem(*index, _apiSearch.messages().total);
+	}, _topBar->lifetime());
 
 	_bottomBar->showCalendarRequests(
 	) | rpl::on_next([=] {
@@ -1181,8 +1264,8 @@ void ComposeSearch::Inner::setInnerFocus() {
 	}
 }
 
-void ComposeSearch::Inner::setQuery(const QString &query) {
-	_topBar->setQuery(query);
+void ComposeSearch::Inner::setQuery(const QString &query, PeerData *from) {
+	_topBar->setQuery(query, from);
 }
 
 void ComposeSearch::Inner::setTopMsgId(MsgId topMsgId) {
@@ -1260,8 +1343,8 @@ void ComposeSearch::setInnerFocus() {
 	_inner->setInnerFocus();
 }
 
-void ComposeSearch::setQuery(const QString &query) {
-	_inner->setQuery(query);
+void ComposeSearch::setQuery(const QString &query, PeerData *from) {
+	_inner->setQuery(query, from);
 }
 
 void ComposeSearch::setTopMsgId(MsgId topMsgId) {

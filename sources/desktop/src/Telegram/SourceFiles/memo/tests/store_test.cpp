@@ -114,6 +114,9 @@ int main() {
 	{
 		auto db = Store(path, log);
 		assert(db.ready());
+		assert(!db.saveComments(key, { { {1, 77, 6}, 80, "rollback" }, { {2, 77, 7}, 82, "other account" } }));
+		assert(db.comments(key, 0).empty());
+		assert(db.saveComments(key, { { {1, 77, 5}, 84, "initial" }, { {1, 77, 4}, 81, "first" } }));
 		assert(db.saveComment(key, { {1, 77, 5}, 84, "initial" }));
 		assert(db.saveComment(key, { {1, 77, 5}, 84, "edited" }));
 		assert(db.saveComment(key, { {1, 77, 4}, 81, "first" }));

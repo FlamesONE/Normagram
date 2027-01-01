@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.util.Log;
 import org.telegram.SQLite.SQLiteCursor;
@@ -35,8 +36,8 @@ public final class MemoHistory {
         });
     }
 
-    public void received(TLRPC.messages_Messages response) {
-        if (response instanceof TLRPC.TL_messages_messagesNotModified || date != 0) return;
+    public void received(TLGen_messages_Messages response) {
+        if (response instanceof TLGen_messages_Messages_messagesNotModified || date != 0) return;
         Set<Integer> ids = new HashSet<>();
         for (TLRPC.Message m : response.messages) {
             if (m.id > 0 && !(m instanceof TLRPC.TL_messageEmpty)) ids.add(m.id);

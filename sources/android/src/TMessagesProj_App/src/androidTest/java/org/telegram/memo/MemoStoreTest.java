@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.database.sqlite.SQLiteException;
 import android.test.AndroidTestCase;
@@ -16,9 +17,9 @@ public class MemoStoreTest extends AndroidTestCase {
         msg.flags=512|256;
         msg.date=200;
         msg.message="";
-        msg.peer_id=new TLRPC.TL_peerUser();
+        msg.peer_id=new TLGen_Peer_peerUser();
         msg.peer_id.user_id=6;
-        msg.from_id=new TLRPC.TL_peerUser();
+        msg.from_id=new TLGen_Peer_peerUser();
         msg.from_id.user_id=out?42:6;
         msg.dialog_id=6;
         if (kind==0) {
@@ -104,7 +105,7 @@ public class MemoStoreTest extends AndroidTestCase {
         var raw=new TLRPC.TL_message();
         raw.id=id;
         raw.date=100+id;
-        raw.peer_id=new TLRPC.TL_peerUser();
+        raw.peer_id=new TLGen_Peer_peerUser();
         raw.peer_id.user_id=9;
         raw.dialog_id=9;
         raw.message="Тест";

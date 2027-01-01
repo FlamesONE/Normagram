@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.DialogInterface;
 import android.widget.Toast;
@@ -39,12 +40,12 @@ final class Mine {
         dlg.setOnCancelListener(d->stopped=true);host.showDialog(dlg);return dlg;
     }
     void count(int offset){
-        var req=new TLRPC.TL_messages_search();
-        req.peer=controller.getInputPeer(peer);req.from_id=new TLRPC.TL_inputPeerSelf();req.flags|=1;
-        req.saved_reaction=null;req.q="";req.filter=new TLRPC.TL_inputMessagesFilterEmpty();req.offset_id=offset;req.limit=100;
+        var req=new TLMethod_messages_search();
+        req.peer=controller.getInputPeer(peer);req.from_id=new TLGen_InputPeer_inputPeerSelf();req.flags|=1;
+        req.saved_reaction=null;req.q="";req.filter=new TLGen_MessagesFilter_inputMessagesFilterEmpty();req.offset_id=offset;req.limit=100;
         host.getConnectionsManager().sendRequest(req,(response,error)->AndroidUtilities.runOnUIThread(()->{
             if(!valid()){progress.dismiss();return;}
-            if(!(response instanceof TLRPC.messages_Messages result)){finish(true);return;}
+            if(!(response instanceof TLGen_messages_Messages result)){finish(true);return;}
             int next=0;
             for(var msg:result.messages){
                 if(msg.id>0 && (next==0 || msg.id<next))next=msg.id;
@@ -52,7 +53,7 @@ final class Mine {
                     rows.put(msg.id,msg);
             }
             progress.setMessage(getString(R.string.NormaCountMine)+" "+rows.size());
-            if(next>0 && (offset==0 || next<offset) && !(result instanceof TLRPC.TL_messages_messages)){count(next);return;}
+            if(next>0 && (offset==0 || next<offset) && !(result instanceof TLGen_messages_Messages_messages)){count(next);return;}
             progress.dismiss();
             var builder=new AlertDialog.Builder(host.getContext()).setTitle(formatPluralString("NormaMineConfirm",rows.size(),controller.getChat(-peer).title))
                     .setMessage(rows.isEmpty()?getString(R.string.NormaNoResults):getString(R.string.NormaMineWarning))
@@ -74,21 +75,21 @@ final class Mine {
         var chat=controller.getChat(-peer);
         for(int mid:batch)if(!MessageObject.canDeleteMessage(slot,false,rows.get(mid),chat)){finish(true);return;}
         boolean channel=ChatObject.isChannel(chat);
-        TLObject request;
+        org.telegram.tgnet.TLMethod<?> request;
         if(channel){
-            var r=new TLRPC.TL_channels_deleteMessages();r.channel=controller.getInputChannel(-peer);r.id=batch;request=r;
+            var r=new TLMethod_channels_deleteMessages();r.channel=controller.getInputChannel(-peer);r.id=batch;request=r;
         }else{
-            var r=new TLRPC.TL_messages_deleteMessages();r.id=batch;r.revoke=true;request=r;
+            var r=new TLMethod_messages_deleteMessages();r.id=batch;r.revoke=true;request=r;
         }
         host.getConnectionsManager().sendRequest(request,(response,error)->{
             if(Memo.account(slot)!=owner)return;
-            if(response instanceof TLRPC.TL_messages_affectedMessages r){
+            if(response instanceof TLGen_messages_AffectedMessages r){
                 if(channel)controller.processNewChannelDifferenceParams(r.pts,r.pts_count,-peer);
                 else controller.processNewDifferenceParams(-1,r.pts,-1,r.pts_count);
             }
             AndroidUtilities.runOnUIThread(()->{
                 if(Memo.account(slot)!=owner)return;
-                if(!(response instanceof TLRPC.TL_messages_affectedMessages)){finish(true);return;}
+                if(!(response instanceof TLGen_messages_AffectedMessages)){finish(true);return;}
                 controller.deleteMessages(batch,null,null,peer,0,true,0,true);
                 done+=batch.size();progress.setMessage(status());send(ids);
             });

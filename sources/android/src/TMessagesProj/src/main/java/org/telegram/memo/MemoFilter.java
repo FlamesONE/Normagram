@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.json.JSONObject;
 import org.telegram.messenger.*;
@@ -16,12 +17,12 @@ public final class MemoFilter {
     public static boolean skip(MessageObject item) { return item.memoFiltered && !ChatOptions.on("filter_show"); }
 
     static long peer(MessageObject obj) {
-        return FilterRules.peer(obj.getDialogId(), obj.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);
+        return FilterRules.peer(obj.getDialogId(), obj.messageOwner.peer_id instanceof TLGen_Peer_peerChannel);
     }
 
     static long author(MessageObject obj) {
-        return FilterRules.peer(obj.getSenderId(), obj.messageOwner.from_id instanceof TLRPC.TL_peerChannel
-                || obj.messageOwner.from_id == null && obj.messageOwner.peer_id instanceof TLRPC.TL_peerChannel);
+        return FilterRules.peer(obj.getSenderId(), obj.messageOwner.from_id instanceof TLGen_Peer_peerChannel
+                || obj.messageOwner.from_id == null && obj.messageOwner.peer_id instanceof TLGen_Peer_peerChannel);
     }
 
     public static void live(int slot, ArrayList<MessageObject> messages, Consumer<ArrayList<MessageObject>> deliver) {

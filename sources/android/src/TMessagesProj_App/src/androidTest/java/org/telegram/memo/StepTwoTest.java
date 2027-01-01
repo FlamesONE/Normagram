@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.test.AndroidTestCase;
 import org.json.JSONObject;
@@ -32,18 +33,18 @@ public class StepTwoTest extends AndroidTestCase {
 
     public void testTransport() throws Exception {
         assertFalse(BuildVars.LOGS_ENABLED);
-        var peer=new TLRPC.TL_inputPeerUser();
+        var peer=new TLGen_InputPeer_inputPeerUser();
         peer.user_id=7;
-        var read=new TLRPC.TL_messages_readHistory();
+        var read=new TLMethod_messages_readHistory();
         read.peer=peer;read.max_id=42;
-        var typing=new TLRPC.TL_messages_setTyping();
+        var typing=new TLMethod_messages_setTyping();
         typing.peer=peer;
         for(boolean enabled:new boolean[]{true,false}) {
             MemoPrefs.save(new JSONObject().put("ghost",new JSONObject().put("enabled",enabled)));
             expect(read,!enabled);
             expect(typing,!enabled);
-            expect(new TL_account.updateStatus(),!enabled);
-            for(TLObject req:new TLObject[]{new TL_stories.TL_stories_readStories(),new TL_stories.TL_stories_incrementStoryViews()}) {
+            expect(new TLMethod_account_updateStatus(),!enabled);
+            for(TLObject req:new TLObject[]{new TLMethod_stories_readStories(),new TLMethod_stories_incrementStoryViews()}) {
                 expect(req,false);
                 expect(StoryPrivacy.view(req,true),false);
                 expect(StoryPrivacy.view(req,false),true);

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.content.Context;
 import android.widget.Toast;
@@ -108,8 +109,8 @@ public final class GhostSession {
                 long n=Long.parseLong(key.substring(key.indexOf('/')+1));
                 long peer=n>=281474976710656L?-(n%281474976710656L):n;
                 var obj=MessagesController.getInstance(slot).getUserOrChat(peer);
-                labels.add(obj instanceof org.telegram.tgnet.TLRPC.User user?UserObject.getUserName(user):
-                        obj instanceof org.telegram.tgnet.TLRPC.Chat chat?chat.title:Long.toString(peer));
+                labels.add(obj instanceof TLGen_User user?UserObject.getUserName(user):
+                        obj instanceof TLGen_Chat chat?chat.title:Long.toString(peer));
                 ids.add(peer);
             } catch(NumberFormatException ignored) {}
         }

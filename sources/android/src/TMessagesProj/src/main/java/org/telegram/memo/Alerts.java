@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.app.*;
 import android.content.Context;
@@ -36,8 +37,8 @@ public final class Alerts {
             queue(slot,dialog,message.getId(),message.getSenderId(),message.messageOwner.message,KEPT);
     }
 
-    public static void online(int slot,TLRPC.User user,TLRPC.UserStatus status) {
-        if (!(status instanceof TLRPC.TL_userStatusOnline) || user.self || !user.contact || !HistoryOptions.on(slot,user.id,"notify_online")) return;
+    public static void online(int slot,TLGen_User user,TLGen_UserStatus status) {
+        if (!(status instanceof TLGen_UserStatus_userStatusOnline) || user.self || !user.contact || !HistoryOptions.on(slot,user.id,"notify_online")) return;
         int now=Memo.now(slot);
         if (status.expires<=now || user.status!=null && user.status.expires>now) return;
         queue(slot,user.id,0,0,null,ONLINE);

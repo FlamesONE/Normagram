@@ -3,7 +3,7 @@ package org.telegram.memo;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.test.AndroidTestCase;
-import org.telegram.utils.recorder.round.RoundLight;
+import org.telegram.utils.recorder.normagram.RoundLight;
 
 public final class RoundLightTest extends AndroidTestCase {
     public void testReleaseAndRestart() throws Exception {

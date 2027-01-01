@@ -71,9 +71,9 @@ index 53e0fa7..42c902a 100644
 +        android:icon="@drawable/norma_launcher_sa"
 +        android:roundIcon="@drawable/norma_launcher_sa"
 diff --git a/gradle.properties b/gradle.properties
-index bc4d48b..68c7970 100644
+index 45d9800..c955f91 100644
 --- a/gradle.properties
 +++ b/gradle.properties
-@@ -18 +18 @@ APP_VERSION_NAME=13.4.6
+@@ -18 +18 @@ APP_VERSION_NAME=13.5.0
 -APP_PACKAGE=org.telegram.messenger
 +APP_PACKAGE=app.normagram.android

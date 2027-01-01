@@ -1,5 +1,6 @@
 package org.telegram.memo;
 
+import org.telegram.ui.Cells.Messages.ChatItemType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
@@ -9,7 +10,7 @@ import java.util.*;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 public final class DeletedRuns {
-    public static final int TYPE=910;
+    public static final int TYPE=ChatItemType.DELETED_RUN.viewType();
     private final Set<Integer> expanded=new HashSet<>();
     private final Map<MessageObject,List<MessageObject>> folded=new IdentityHashMap<>();
 
@@ -32,7 +33,7 @@ public final class DeletedRuns {
         }
     }
 
-    public int type(MessageObject obj) {return folded.containsKey(obj)?TYPE:obj.contentType;}
+    public int type(MessageObject obj) {return folded.containsKey(obj)?TYPE:ChatItemType.of(obj).viewType();}
 
     public void reveal(MessageObject obj) {
         var run=folded.get(obj);
@@ -56,6 +57,7 @@ public final class DeletedRuns {
     }
 
     private static final class Pill extends android.graphics.drawable.ColorDrawable {
+        private final android.graphics.Paint background = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final TextView text;
 
         Pill(TextView text) {this.text=text;}
@@ -63,8 +65,8 @@ public final class DeletedRuns {
         @Override public void draw(android.graphics.Canvas canvas) {
             if (text.getLayout()==null || !(text.getParent() instanceof View list)) return;
             float half=text.getLayout().getLineWidth(0)/2+dp(12), x=text.getWidth()/2f, y=text.getHeight()/2f;
-            Theme.applyServiceShaderMatrixForView(text,list);
-            canvas.drawRoundRect(x-half,y-dp(14),x+half,y+dp(14),dp(14),dp(14),Theme.chat_actionBackgroundPaint);
+            background.setColor(Theme.getColor(Theme.key_chat_serviceBackground));
+            canvas.drawRoundRect(x-half,y-dp(14),x+half,y+dp(14),dp(14),dp(14),background);
         }
     }
 }

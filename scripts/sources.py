@@ -8,8 +8,8 @@ from subprocess import check_output
 
 ROOT = Path(__file__).resolve().parents[1]
 BASES = {
-    "android": ("https://github.com/TelegramMessenger/Telegram-Android.git", "4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7"),
-    "desktop": ("https://github.com/telegramdesktop/tdesktop.git", "be80088b699f1e9e3f1a1c1f9cc7302d97978441"),
+    "android": ("https://github.com/TelegramMessenger/Telegram-Android.git", "6121048fa20114a8a44534ffad0758a5587be63d"),
+    "desktop": ("https://github.com/telegramdesktop/tdesktop.git", "9c7a5c6e2981217889822d18931b10a25316fadd"),
 }
 
 

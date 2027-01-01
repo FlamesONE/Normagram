@@ -4,7 +4,7 @@ import android.test.InstrumentationTestCase;
 import android.view.MotionEvent;
 import android.view.View;
 import org.telegram.ui.Components.RoundZoomView;
-import org.telegram.utils.recorder.round.ZoomScale;
+import org.telegram.utils.recorder.normagram.ZoomScale;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 public class ZoomGestureTest extends InstrumentationTestCase {

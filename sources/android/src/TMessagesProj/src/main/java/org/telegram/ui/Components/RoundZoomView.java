@@ -15,7 +15,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.utils.recorder.round.ZoomScale;
+import org.telegram.utils.recorder.normagram.ZoomScale;
 import org.telegram.utils.settings.SharedSettings;
 
 import java.text.NumberFormat;

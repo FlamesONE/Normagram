@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.telegram.messenger.*;
 import org.telegram.tgnet.*;
@@ -52,7 +53,7 @@ public final class InlineTranslate {
         int slot = obj.currentAccount;
         String key = key(obj), source = obj.messageOwner.message;
         if (!pending.add(key)) return;
-        var req = new TLRPC.TL_messages_translateText();
+        var req = new TLMethod_messages_translateText();
         if (obj.memoDeleted) {
             var text = new TLRPC.TL_textWithEntities();
             text.text = source;
@@ -67,7 +68,7 @@ public final class InlineTranslate {
         req.to_lang = TranslateController.normalizeLanguage(TranslateAlert2.getToLanguage());
         ConnectionsManager.getInstance(slot).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             pending.remove(key);
-            var text = res instanceof TLRPC.TL_messages_translateResult result && !result.result.isEmpty() ? TranslateAlert2.preprocess(null, result.result.get(0)) : null;
+            var text = res instanceof TLGen_messages_TranslatedText result && !result.result.isEmpty() ? TranslateAlert2.preprocess(null, result.result.get(0)) : null;
             boolean visible = host.getParentActivity() != null;
             if (text == null || text.text == null || text.text.isEmpty()) {
                 if (visible) BulletinFactory.of(host).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show();

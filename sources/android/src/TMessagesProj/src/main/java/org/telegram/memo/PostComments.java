@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import org.telegram.messenger.*;
 import org.telegram.tgnet.TLRPC;
@@ -43,12 +44,12 @@ public final class PostComments {
             }
             if (recent.size() >= 512) recent.remove(recent.keySet().iterator().next());
             recent.put(key, android.os.SystemClock.elapsedRealtime() + 300000L);
-            var request = new TLRPC.TL_messages_getDiscussionMessage();
+            var request = new TLMethod_messages_getDiscussionMessage();
             request.peer = controller.getInputPeer(key.dialog());
             request.msg_id = key.id();
             var api = org.telegram.tgnet.ConnectionsManager.getInstance(slot);
             api.sendRequest(request, (response,error) -> AndroidUtilities.runOnUIThread(() -> {
-                if (error != null || !(response instanceof TLRPC.TL_messages_discussionMessage info)
+                if (error != null || !(response instanceof TLGen_messages_DiscussionMessage info)
                         || !allowed(slot,key) || info.messages.isEmpty()) { finish(error); return; }
                 controller.putUsers(info.users,false);
                 controller.putChats(info.chats,false);
@@ -56,19 +57,16 @@ public final class PostComments {
                 long group = MessageObject.getDialogId(root);
                 if (group >= 0 || root.id <= 0 || m.replies == null || group != -m.replies.channel_id
                         || HistoryOptions.on(slot,group,"disabled")) { next(); return; }
-                var replies = new TLRPC.TL_messages_getReplies();
+                var replies = new TLMethod_messages_getReplies();
                 replies.peer = controller.getInputPeer(group);
                 replies.msg_id = root.id;
                 replies.limit = 100;
                 api.sendRequest(replies, (res,err) -> AndroidUtilities.runOnUIThread(() -> {
                     try {
-                        if (err != null || !(res instanceof TLRPC.messages_Messages page) || !allowed(slot,key)) return;
+                        if (err != null || !(res instanceof TLGen_messages_Messages page) || !allowed(slot,key)) return;
                         controller.putUsers(page.users,false);
                         controller.putChats(page.chats,false);
-                        var items = new ArrayList<MessageObject>();
-                        for (var msg : page.messages) if (msg instanceof TLRPC.TL_message)
-                            items.add(new MessageObject(slot,msg,false,false));
-                        capture(slot,channel,key.id(),group,root.id,items);
+                        captureMessages(slot, channel, key.id(), group, root.id, page.messages);
                     } finally { finish(err); }
                 }));
             }));
@@ -101,18 +99,25 @@ public final class PostComments {
         }, 800);
     }
 
-    public static void capture(int slot, TLRPC.Chat channel, int post, long group, long root, List<MessageObject> messages) {
+    public static void capture(int slot, TLGen_Chat channel, int post, long group, long root, List<MessageObject> messages) {
+        var raw = new ArrayList<TLRPC.Message>(messages.size());
+        for (var obj : messages) {
+            if (obj != null && !obj.memoDeleted && obj.messageOwner != null) raw.add(obj.messageOwner);
+        }
+        captureMessages(slot, channel, post, group, root, raw);
+    }
+
+    // Background pages need the wire fields only. Avoid constructing chat cells' MessageObjects.
+    private static void captureMessages(int slot, TLGen_Chat channel, int post, long group, long root, List<TLRPC.Message> messages) {
         long owner = Memo.account(slot);
         if (owner == 0 || channel == null || post <= 0 || group >= 0 || root <= 0 || messages.isEmpty()
                 || !Memo.settings().saveDeleted() || HistoryOptions.on(slot, -channel.id, "disabled")
                 || HistoryOptions.on(slot, group, "disabled")) return;
         var rows = new ArrayList<Object[]>();
         var controller = MessagesController.getInstance(slot);
-        for (var obj : messages) {
-            if (obj == null || obj.messageOwner == null) continue;
-            var m = obj.messageOwner;
-            if (obj.getDialogId() != group || obj.getId() <= 0 || m.reply_to == null || m.action != null
-                    || m.ttl > 0 || m.ttl_period > 0 || MessageObject.isSecretMedia(m) || obj.memoDeleted) continue;
+        for (var m : messages) {
+            if (!(m instanceof TLRPC.TL_message) || MessageObject.getDialogId(m) != group || m.id <= 0 || m.reply_to == null || m.action != null
+                    || m.ttl > 0 || m.ttl_period > 0 || MessageObject.isSecretMedia(m)) continue;
             var reply = m.reply_to;
             if ((reply.reply_to_top_id != 0 ? reply.reply_to_top_id : reply.reply_to_msg_id) != root) continue;
             long from = MessageObject.getFromChatId(m);
@@ -132,7 +137,7 @@ public final class PostComments {
                 var db = store.db;
                 db.beginTransaction();
                 try {
-                    for (var row : rows) db.execSQL("INSERT OR REPLACE INTO post_comments SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9 WHERE NOT EXISTS (SELECT 1 FROM post_comments WHERE account=?1 AND dialog=?2 AND mid=?3 AND discussion=?4 AND cid=?5 AND edited>?9)", row);
+                    for (var row : rows) db.execSQL("INSERT OR REPLACE INTO post_comments SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9 WHERE NOT EXISTS (SELECT 1 FROM post_comments WHERE account=?1 AND dialog=?2 AND mid=?3 AND discussion=?4 AND cid=?5 AND (edited>?9 OR (edited=?9 AND stamp=?6 AND author=?7 AND body=?8)))", row);
                     db.setTransactionSuccessful();
                 } finally { db.endTransaction(); }
                 return true;

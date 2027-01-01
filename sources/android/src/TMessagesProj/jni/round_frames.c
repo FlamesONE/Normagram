@@ -5,7 +5,7 @@
 typedef void (GL_APIENTRYP EstimateMotion)(GLuint, GLuint, GLuint);
 
 JNIEXPORT jboolean JNICALL
-Java_org_telegram_utils_recorder_round_FramePairs_estimate(JNIEnv *env, jclass cls,
+Java_org_telegram_utils_recorder_normagram_FramePairs_estimate(JNIEnv *env, jclass cls,
         jint previous, jint current, jint forward, jint reverse) {
     EstimateMotion estimate = (EstimateMotion) eglGetProcAddress("glTexEstimateMotionQCOM");
     if (!estimate || glGetError() != GL_NO_ERROR) return JNI_FALSE;

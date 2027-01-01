@@ -75,7 +75,7 @@ QVector<MTPDocumentAttribute> Attributes(const QJsonObject &data) {
 			MTP_int(data.value(u"height"_q).toInt()),
 			MTPint(),
 			MTPdouble(),
-			MTPstring()));
+			MTPstring(), MTPVideoMessageDisplayMetadata()));
 	}
 	return result;
 }

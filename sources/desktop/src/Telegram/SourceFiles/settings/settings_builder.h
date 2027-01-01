@@ -65,6 +65,7 @@ struct SearchEntry {
 	QString title;
 	QStringList keywords;
 	Type section;
+	Type directSection;
 	IconDescriptor icon;
 	SearchEntryCheckIcon checkIcon = SearchEntryCheckIcon::None;
 	QString deeplink;
@@ -82,6 +83,7 @@ struct SectionMeta {
 	Fn<QString()> localizedTitle = nullptr;
 
 	[[nodiscard]] QString resolve() const;
+	bool indexTitle = true;
 };
 
 class SearchRegistry {
@@ -202,6 +204,7 @@ public:
 		rpl::producer<bool> shown;
 
 		QStringList keywords;
+		Type directSection;
 		IconDescriptor searchIcon;
 		SearchEntryCheckIcon searchCheckIcon = SearchEntryCheckIcon::None;
 	};
@@ -210,6 +213,7 @@ public:
 	struct ButtonArgs {
 		QString id;
 		rpl::producer<QString> title;
+		Type targetSection;
 		const style::SettingsButton *st = nullptr;
 		IconDescriptor icon;
 		Ui::VerticalLayout *container = nullptr;

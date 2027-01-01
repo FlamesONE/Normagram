@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.database.sqlite.SQLiteException;
 import android.text.TextUtils;
@@ -100,8 +101,8 @@ public final class Memo {
         if (!ids.isEmpty()) scan(slot,dialog,"mid IN (" + TextUtils.join(",",ids) + ")",null,timer,event);
     }
 
-    public static void moderator(int slot,TLRPC.Chat chat,TLRPC.TL_channelAdminLogEvent event) {
-        if (!(event.action instanceof TLRPC.TL_channelAdminLogEventActionDeleteMessage action) ||
+    public static void moderator(int slot,TLGen_Chat chat,TLGen_ChannelAdminLogEvent event) {
+        if (!(event.action instanceof TLGen_ChannelAdminLogEventAction_channelAdminLogEventActionDeleteMessage action) ||
                 !org.telegram.messenger.ChatObject.hasAdminRights(chat) || action.message==null || event.user_id<=0) return;
         var key=new MemoStore.Key(account(slot),-chat.id,action.message.id);
         long actor=event.user_id;
@@ -126,7 +127,7 @@ public final class Memo {
         for (var message : messages) {
             if (message.id <= 0 || message instanceof TLRPC.TL_messageEmpty) continue;
             long peer = MessageObject.getDialogId(message);
-            if (message.action instanceof TLRPC.TL_messageActionHistoryClear && !message.out) {
+            if (message.action instanceof TLGen_MessageAction_messageActionHistoryClear && !message.out) {
                 MessagesStorage.getInstance(slot).getStorageQueue().postRunnable(()->{
                     if (account(slot)==owner) {
                         through(slot,peer,message.id,DeletionEvent.live(received,false));
@@ -155,7 +156,7 @@ public final class Memo {
         int first = Integer.MAX_VALUE, last = 0;
         for (TLRPC.Message message : messages) {
             if (message.id <= 0) continue;
-            if (message.action instanceof TLRPC.TL_messageActionHistoryClear && !message.out) {
+            if (message.action instanceof TLGen_MessageAction_messageActionHistoryClear && !message.out) {
                 through(slot,dialog,message.id,event);
                 continue;
             }
@@ -239,7 +240,7 @@ public final class Memo {
                 try {
                     byte[] bytes = cursor.byteArrayValue(2);
                     TLRPC.Message old = MemoSnapshot.decode(bytes, owner);
-                    if (old instanceof TLRPC.TL_messageEmpty || old.peer_id == null || old.action instanceof TLRPC.TL_messageActionHistoryClear) continue;
+                    if (old instanceof TLRPC.TL_messageEmpty || old.peer_id == null || old.action instanceof TLGen_MessageAction_messageActionHistoryClear) continue;
                     if (MessageObject.isSecretMedia(old)) {
                         if (next==null || ViewedMedia.empty(next)) ViewedMedia.expire(slot,did,old);
                         continue;
@@ -289,7 +290,7 @@ public final class Memo {
         long sender = MessageObject.getFromChatId(message);
         for (long id : new long[]{sender, message.dialog_id}) {
             if (id <= 0) continue;
-            TLRPC.User user = MessagesController.getInstance(slot).getUser(id);
+            TLGen_User user = MessagesController.getInstance(slot).getUser(id);
             if (user == null && storageThread) user = MessagesStorage.getInstance(slot).getUser(id);
             if (user != null && user.bot) return true;
         }

@@ -1,4 +1,5 @@
 package org.telegram.memo;
+import org.telegram.tlgen.*;
 
 import android.text.*;
 import org.telegram.messenger.*;
@@ -29,12 +30,12 @@ public final class ChatList {
         return hours<48?formatString(R.string.NormaHoursShort,hours):formatString(R.string.NormaDaysShort,hours/24);
     }
 
-    static boolean waits(TLRPC.User user,TLRPC.Message last,int now,int hours) {
+    static boolean waits(TLGen_User user,TLRPC.Message last,int now,int hours) {
         return hours>0 && user!=null && !user.bot && !user.self && !UserObject.isService(user.id) && last!=null && !last.out
                 && last.id>0 && last.action==null && now-last.date>=hours*3600;
     }
 
-    public static CharSequence waiting(int slot,TLRPC.User user,MessageObject last,CharSequence text) {
+    public static CharSequence waiting(int slot,TLGen_User user,MessageObject last,CharSequence text) {
         if (user==null || last==null || !waits(user,last.messageOwner,Memo.now(slot),MemoPrefs.data().optInt("unanswered_hours"))) return text;
         var label=new SpannableStringBuilder(formatString(R.string.NormaWaiting,duration(Memo.now(slot)-last.messageOwner.date)));
         label.setSpan(new ForegroundColorSpanThemable(Theme.key_windowBackgroundWhiteBlueText,null),0,label.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

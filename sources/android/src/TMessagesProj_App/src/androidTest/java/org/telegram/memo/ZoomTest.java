@@ -1,6 +1,6 @@
 package org.telegram.memo;
 
-import org.telegram.utils.recorder.round.ZoomScale;
+import org.telegram.utils.recorder.normagram.ZoomScale;
 import java.util.Arrays;
 
 public class ZoomTest extends junit.framework.TestCase {

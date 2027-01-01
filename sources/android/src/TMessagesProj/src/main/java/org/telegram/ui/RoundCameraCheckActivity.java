@@ -25,9 +25,9 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.utils.recorder.round.RoundCameraProfile;
-import org.telegram.utils.recorder.round.RoundProfiles;
-import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.recorder.normagram.RoundCameraProfile;
+import org.telegram.utils.recorder.normagram.RoundProfiles;
+import org.telegram.utils.recorder.normagram.RoundVideoSession;
 
 import java.io.File;
 
@@ -191,7 +191,7 @@ public final class RoundCameraCheckActivity extends BaseFragment {
         report.setVisibility(View.GONE);
         report.setTextIsSelectable(true);
         fragmentView = scroll;
-        org.telegram.utils.recorder.round.RoundBoost.check(context,false,available->{
+        org.telegram.utils.recorder.normagram.RoundBoost.check(context,false,available->{
             if (getParentActivity()!=null && !running && duration!=null) {estimate();refresh();}
         });
         refresh();
@@ -526,7 +526,7 @@ public final class RoundCameraCheckActivity extends BaseFragment {
         if (file != null && file.exists() && !file.delete()) FileLog.e("Cannot remove camera comparison clip");
     }
 
-    private final org.telegram.utils.recorder.round.RoundLight light = new org.telegram.utils.recorder.round.RoundLight();
+    private final org.telegram.utils.recorder.normagram.RoundLight light = new org.telegram.utils.recorder.normagram.RoundLight();
 
     @Override public void onResume() {
         super.onResume();
