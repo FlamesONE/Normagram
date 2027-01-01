@@ -12420,6 +12420,10 @@
     <string name="NormaWide60">60 fps, wide view with generated frames</string>
     <string name="NormaCamera60">60 fps from camera, narrower view</string>
     <string name="NormaWideShort">60 fps · interpolated</string>
+    <string name="NormaDualAfterZoom">After zooming, the second camera is back in your next recording.</string>
+    <string name="NormaRoundDual">Two cameras</string>
+    <string name="NormaRoundShape">Video shape</string>
+    <string name="NormaRoundZoom">Zoom</string>
     <string name="NormaLightTip">Too dark? Tap the flash to light your face.</string>
     <string name="NormaAdvanced">Extended camera test</string>
     <string name="NormaFixed24">Fixed 24 fps</string>

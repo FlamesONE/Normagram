@@ -416,6 +416,10 @@
     <string name="NormaWide60">60 к/с, широкий кадр с достроенными кадрами</string>
     <string name="NormaCamera60">60 к/с с камеры, кадр уже</string>
     <string name="NormaWideShort">60 к/с · достройка</string>
+    <string name="NormaDualAfterZoom">После приближения вторая камера включится только в новой записи.</string>
+    <string name="NormaRoundDual">Две камеры</string>
+    <string name="NormaRoundShape">Форма кружка</string>
+    <string name="NormaRoundZoom">Приближение</string>
     <string name="NormaLightTip">Темно? Нажмите на молнию для подсветки лица.</string>
     <string name="NormaAdvanced">Расширенная проверка</string>
     <string name="NormaFixed24">Фиксированные 24 к/с</string>

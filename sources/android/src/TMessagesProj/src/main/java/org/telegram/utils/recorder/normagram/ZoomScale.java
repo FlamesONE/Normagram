@@ -34,6 +34,17 @@ public final class ZoomScale {
         for(float stop:stops)if(Math.abs(Math.log(stop/value))<.035)return stop;
         return clamp(value);
     }
+    /** Where the ratio lies among the stops: 0 is the first one, 0.5 halfway (in log scale) to the second. */
+    public float stopPosition(float ratio){
+        for(int i=1;i<stops.length;i++)if(ratio<stops[i])
+            return Math.max(0,i-1+(float)(Math.log(ratio/stops[i-1])/Math.log(stops[i]/stops[i-1])));
+        return stops.length-1;
+    }
+    public float atStop(float position){
+        float p=Math.max(0,Math.min(stops.length-1,position));
+        int i=Math.min(stops.length-1,(int)p);
+        return i==stops.length-1?stops[i]:(float)(stops[i]*Math.pow(stops[i+1]/stops[i],p-i));
+    }
     public int nearest(float ratio){
         int best=0;
         for(int i=1;i<stops.length;i++)if(Math.abs(Math.log(ratio/stops[i]))<Math.abs(Math.log(ratio/stops[best])))best=i;

@@ -887,6 +887,10 @@ public final class RoundVideoSession {
         return cameraController.isDualActive() && cameraController.isDualRecordable();
     }
 
+    public boolean isDualEndedByZoom() {
+        return cameraController.dualEndedByZoom;
+    }
+
     /** Both cameras at once cannot be had in this session, so there is nothing to offer. */
     @MainThread
     public boolean isDualRuledOut() {

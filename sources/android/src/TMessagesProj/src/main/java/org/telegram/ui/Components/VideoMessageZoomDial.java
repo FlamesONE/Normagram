@@ -20,12 +20,9 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * The zoom dial, drawn on the circle: a tap on the circle shows
- * the lenses as labels along a curve that follows the circle's bottom (white 90 %, a soft shadow), the current one on a
- * dark glass disc (black 42 %) in soft yellow with its exact value ("2.4×"). A tap on a lens zooms there (a spring in
- * log scale); dragging sideways turns the dial — a scale of ticks along the bottom edge, 46 dp per doubling, ticks
- * every tenth of a doubling, longer on the lenses, a yellow triangle in the middle — with a tick of haptics on every
- * mark and a firmer one on a lens. Hidden 5 s after the last touch, or by another tap on the circle.
+ * The zoom dial, drawn on the circle while zooming by a drag, a pinch or the held record button: a scale of ticks along
+ * the bottom edge, longer on whole doublings, a yellow triangle in the middle with the exact value over it. A tick of
+ * haptics on every mark and a firmer one on a doubling.
  */
 public class VideoMessageZoomDial extends View {
 
@@ -46,7 +43,7 @@ public class VideoMessageZoomDial extends View {
     private Listener listener;
     private float minRatio = 1f, maxRatio = 1f;
     private float ratio = 1f;          // shown value
-    private float shownK, dialK;       // the lenses row in; the dial (scale) in
+    private float shownK, dialK;
     private boolean shown, dialing;
     private long lastMs, lastTouchMs;
     private float downX, downY, downRatio, lastTickLog = Float.NaN;
@@ -185,41 +182,6 @@ public class VideoMessageZoomDial extends View {
             }
         }
         final float logR = log2(ratio);
-        // the lenses row: on a curve 18 dp in from the bottom edge, 64 dp apart, the current one in the middle
-        final float rowR = R - 20 * d;
-        final float rowA = shownK * (1f - dialK);
-        if (rowA > 0.01f) {
-            for (int i = 0; i < lenses.size(); i++) {
-                final float l = lenses.get(i);
-                final float offset = (log2(l) - logR) * 34 * d;
-                final float ang = (float) (Math.PI / 2 - offset / rowR);
-                final float rr = edgeK(ang, 19 * d, rowR) * R - 20 * d;
-                final float x = cx + (float) Math.cos(ang) * rr, y = cy + (float) Math.sin(ang) * rr;
-                final float fade = Math.max(0f, 1f - Math.abs(offset) / (rowR * 0.9f));
-                if (fade <= 0) continue;
-                final boolean current = i == nearestLens() && Math.abs(offset) < 17 * d;
-                canvas.save();
-                canvas.rotate((float) Math.toDegrees(Math.PI / 2 - ang), x, y);
-                final float s = 0.85f + 0.15f * fade;
-                canvas.scale(s, s, x, y);
-                if (current) {
-                    disc.setAlpha((int) (0x6B * rowA));
-                    canvas.drawCircle(x, y, 19 * d, disc);
-                    label.setTextSize(16 * d);
-                    label.setColor(YELLOW);
-                    label.setAlpha((int) (255 * rowA * fade));
-                    canvas.drawText(format(ratio), x, y + 5.5f * d, label);
-                } else {
-                    label.setTextSize(15 * d);
-                    label.setColor(0xFFFFFFFF);
-                    label.setAlpha((int) (230 * rowA * fade));
-                    label.setShadowLayer(3 * d, 0, d, 0x66000000);
-                    canvas.drawText(plain(l), x, y + 5f * d, label);
-                    label.clearShadowLayer();
-                }
-                canvas.restore();
-            }
-        }
         // the dial: ticks along the bottom edge (5 dp in), a tenth of a doubling apart, 46 dp per doubling
         if (dialK > 0.01f) {
             final float tickR = R - 5 * d;
@@ -267,24 +229,11 @@ public class VideoMessageZoomDial extends View {
         if (moving) invalidate();
     }
 
-    private int nearestLens() {
-        int best = 0;
-        float bd = Float.MAX_VALUE;
-        for (int i = 0; i < lenses.size(); i++) {
-            final float dd = Math.abs(log2(lenses.get(i)) - log2(ratio));
-            if (dd < bd) {
-                bd = dd;
-                best = i;
-            }
-        }
-        return best;
+    static String plain(float r) {
+        return Math.abs(r - Math.round(r)) < 0.05f ? String.valueOf(Math.round(r)) : String.format(Locale.US, "%.1f", r);
     }
 
-    private static String plain(float r) {
-        return Math.abs(r - Math.round(r)) < 0.05f ? String.valueOf(Math.round(r)) : String.format(Locale.US, ".%d", Math.round(r * 10) % 10);
-    }
-
-    private static String format(float r) {
+    static String format(float r) {
         if (Math.abs(r - Math.round(r)) < 0.05f) return String.format(Locale.US, "%d×", Math.round(r));
         return String.format(Locale.US, "%.1f×", r);
     }
@@ -345,35 +294,6 @@ public class VideoMessageZoomDial extends View {
                     removeCallbacks(endDialing);
                     postDelayed(endDialing, 1000);
                     postDelayed(hide, 5000);
-                } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    if (!shown) {
-                        setShown(true);
-                    } else {
-                        // a lens tapped? else hide
-                        final float w = getWidth(), h = getHeight(), R = Math.min(w, h) / 2f;
-                        final float rowR = R - 20 * d;
-                        Float hit = null;
-                        for (float l : lenses) {
-                            final float offset = (log2(l) - log2(ratio)) * 34 * d;
-                            final float ang = (float) (Math.PI / 2 - offset / rowR);
-                            final float rr = edgeK(ang, 19 * d, rowR) * R - 20 * d;
-                            final float x = w / 2f + (float) Math.cos(ang) * rr, y = h / 2f + (float) Math.sin(ang) * rr;
-                            if (Math.hypot(e.getX() - x, e.getY() - y) < 24 * d) hit = l;
-                        }
-                        if (hit != null) {
-                            ratio = hit;
-                            if (listener != null) listener.onZoom(hit);
-                            try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            } catch (Exception ignore) {
-                            }
-                            removeCallbacks(hide);
-                            postDelayed(hide, 5000);
-                            invalidate();
-                        } else {
-                            setShown(false);
-                        }
-                    }
                 }
                 return true;
         }

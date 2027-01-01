@@ -240,7 +240,7 @@ final class RoundVideoCameraController {
     /** The current segment streams both cameras, so a switch only swaps roles. */
     private volatile boolean dualActiveMode;
     /** Dual-active ended for a zoom: the device has it, this session gave it up by the user's choice. */
-    private volatile boolean dualEndedByZoom;
+    volatile boolean dualEndedByZoom;
     private boolean activeDualSessionConfigured;
     private boolean warmDualSessionConfigured;
     private boolean activeInputSecondary;

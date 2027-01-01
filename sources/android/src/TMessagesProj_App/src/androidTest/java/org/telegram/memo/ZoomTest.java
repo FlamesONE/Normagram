@@ -30,4 +30,13 @@ public class ZoomTest extends junit.framework.TestCase {
         assertEquals(1.86f,rear.snap(1.86f),0);
         assertEquals(.67f,rear.snap(.1f),0);
     }
+    public void testStops(){
+        assertEquals(1f,rear.stopPosition(1),.0001f);
+        assertEquals(1.5f,rear.stopPosition((float)Math.sqrt(2)),.0001f);
+        assertEquals(0f,rear.stopPosition(.1f),0);
+        assertEquals(3f,rear.stopPosition(9),0);
+        for(int i=0;i<=30;i++)assertEquals(i/10f,rear.stopPosition(rear.atStop(i/10f)),.0001f);
+        assertEquals(.67f,rear.atStop(-2),0);
+        assertEquals(3.5f,rear.atStop(7),0);
+    }
 }

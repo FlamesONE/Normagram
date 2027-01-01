@@ -63,6 +63,7 @@ import android.text.Layout;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
+import android.text.SpannedString;
 import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -1706,6 +1707,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         public void showPauseHint() {
+            if (vmVideoMode()) return; // it would cover the camera's buttons
             if (MessagesController.getGlobalMainSettings().getInt("voicepausehint", 0) > 3) {
                 return;
             }
@@ -1962,7 +1964,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 snapAnimationProgress = 0;
             }
 
-            // video messages, new design: the lock is a 44 dp glass capsule (62 tall while held, 44 once
+            // video messages, new design: the lock is a glass capsule (62 dp tall while held, VM_ISLAND once
             // locked) on a fixed line 97 dp over the record button's centre; the row of camera islands shares that line
             final boolean vm = vmVideoMode();
             // Day: the row (stop, view once) takes the camera islands' own glass; Night keeps its look
@@ -2291,7 +2293,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             rectF.set(cx - lockHalfW, cy, cx + lockHalfW, cy + lockSize);
             onceVisible = delegate != null && (delegate.onceVoiceAvailable() || vmOnceDemo()) && !dictHold(); // [DICT-VOICE] text has no view-once
             if (onceVisible) {
-                // 44 dp island 16 dp over the stop while recording; 40 dp, 16 dp over "record more" in the preview
+                // an island 16 dp over the stop while recording; 40 dp, 16 dp over "record more" in the preview
                 final float onceOffset = vm ? lerp(dpf2(VM_ROW_GAP), dpf2(16), vmPreviewK) : dpf2(12);
                 final float onceSize = vm ? lerp(dpf2(VM_ISLAND), dpf2(VM_SMALL), vmPreviewK) : dpf2(36);
                 rectF.set(
@@ -14952,7 +14954,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     // the video-message recorder's metrics, dp
-    static final int VM_ISLAND = 44, VM_LOCK_TALL = 62, VM_ROW_GAP = 16, VM_LOCK_ABOVE_BUTTON = 97, VM_SMALL = 40;
+    static final int VM_ISLAND = 52, VM_LOCK_TALL = 62, VM_ROW_GAP = 16, VM_LOCK_ABOVE_BUTTON = 97, VM_SMALL = 40;
     /** The stop / play-once column 12 dp left of the record button, so its islands keep 16 dp from the screen edge. */
     static final int VM_COLUMN_SHIFT = 12;
     /** The preview's "record more": 40 dp, its bottom 16 dp over the 40 dp bar whose middle is the record button's. */
@@ -20897,11 +20899,13 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         /** The timer's unchanged part, laid out once per change, not every frame at the camera's rate. */
         private StaticLayout stableLayout() {
-            final String key = replaceStable.toString();
+            // the rolling digits are blanked by spans: the same text with and without them is a different layout
+            final boolean rolling = replaceTransition != 0;
+            final String key = rolling + replaceStable.toString();
             if (stableLayout == null || stableWidth != getMeasuredWidth() || !key.equals(stableKey)) {
                 stableKey = key;
                 stableWidth = getMeasuredWidth();
-                stableLayout = new StaticLayout(key, textPaint, stableWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                stableLayout = new StaticLayout(new SpannedString(replaceStable), textPaint, stableWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
             }
             return stableLayout;
         }
