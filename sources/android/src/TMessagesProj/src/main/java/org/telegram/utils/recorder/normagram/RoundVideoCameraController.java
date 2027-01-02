@@ -449,8 +449,7 @@ final class RoundVideoCameraController {
      * or the attempt failed. Not known before the first segment prepared its cameras.
      */
     boolean isDualRuledOut() {
-        final int height = frameHeight;
-        return dualDisabled && !dualEndedByZoom || height != 0 && height <= outputSize;
+        return dualDisabled && !dualEndedByZoom;
     }
 
     private static volatile Boolean dualRuledOutByDevice;
@@ -478,21 +477,10 @@ final class RoundVideoCameraController {
         return ruledOut;
     }
 
-    /** The frames have room for both cameras: the encoder took the packed frame. */
+    // New recordings composite the inset into the square frame. Restored packed
+    // drafts retain their original dimensions until the end of that recording.
     boolean isDualRecordable() {
-        return frameHeight > outputSize;
-    }
-
-    /** Taller frames on devices that can show both cameras, so both fit in them; the round's square elsewhere. */
-    private int chooseFrameHeight(int frameRate) {
-        if (dualActiveMode && displayState != null) {
-            final int packed = RoundVideoFramePacking.frameHeight(outputSize);
-            if (RoundVideoCodecRecorder.supportsSize(outputSize, packed, frameRate)) {
-                return packed;
-            }
-            diagnostics.log("packed frame unsupported by the encoder: " + outputSize + "x" + packed);
-        }
-        return outputSize;
+        return displayState != null && frameHeight > 0;
     }
 
     void armFlip() {
@@ -1026,7 +1014,7 @@ final class RoundVideoCameraController {
         final int frameRate = encoderFrameRate > 0 ? encoderFrameRate : activeFrameRate.getValue();
         outputSize = writer.encoding.resolution.getSize();
         if (frameHeight == 0) {
-            frameHeight = chooseFrameHeight(frameRate);
+            frameHeight = outputSize;
         }
         recorder = new RoundVideoCodecRecorder(
                 writer,

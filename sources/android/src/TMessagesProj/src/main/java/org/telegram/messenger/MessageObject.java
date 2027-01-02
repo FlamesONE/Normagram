@@ -11831,6 +11831,12 @@ public class MessageObject {
         return null;
     }
 
+    public float roundPlaybackScale() {
+        if (!isRoundVideo() || getDocument() == null) return 0;
+        var timeline = getRoundVideoTimeline(RoundVideoTimebase.get(getDocument().id));
+        return timeline == null ? 0 : timeline.bottomSquareScale;
+    }
+
     /** Whether this round is drawn by its display metadata rather than as a plain circle. */
     public boolean hasRoundVideoDisplay() {
         final TLRPC.Document document = getDocument();

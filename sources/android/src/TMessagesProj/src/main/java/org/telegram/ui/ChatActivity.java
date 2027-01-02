@@ -17062,7 +17062,7 @@ public class ChatActivity extends BaseFragment implements
                         videoPlayerContainer.setScaleX(transitionScale);
                         videoPlayerContainer.setScaleY(transitionScale);
                         // The player composes a shaped round into a transparent square: nothing to clip or crop.
-                        final boolean shaped = messageObject.hasRoundVideoDisplay();
+                        final boolean shaped = messageObject.hasRoundVideoDisplay() && messageObject.roundPlaybackScale() == 0;
                         videoPlayerContainer.setClipToOutline(!shaped);
                         videoTextureView.setScaleX(shaped ? 1f : scale);
                         videoTextureView.setScaleY(shaped ? 1f : scale);

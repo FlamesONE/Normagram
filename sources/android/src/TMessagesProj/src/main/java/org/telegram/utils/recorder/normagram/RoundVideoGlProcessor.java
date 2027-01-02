@@ -408,6 +408,7 @@ final class RoundVideoGlProcessor {
             emitDisplay(first, data);
         }
 
+        if (!packable) return; // PiP is already in the square image.
         if (state.dragging && packed) {
             final float x = state.pipX, y = state.pipY;
             if (presentationTime - lastMoveNs >= MOVE_INTERVAL_NS && Math.abs(x - movedX) + Math.abs(y - movedY) > MOVE_STEP) {
@@ -1496,22 +1497,21 @@ final class RoundVideoGlProcessor {
                 framePass.release();
                 framePass = null;
             }
-            if (!packable && framePass != null && presentationTime < presentationTimeLimitNs &&
-                    framePass.render(cameraTexture, matrix, frameTime, presentationTime, outputWidth, outputHeight, this::submitFrame)) {
-                renderPreviewAndNotify(cameraTexture, matrix);
-                return;
-            }
+            // The filter may submit an interpolated midpoint. Its real frame still needs
+            // the common submitFrame below, even if interpolation never ran.
+            boolean composite = !packable && pipOn;
+            if (composite && framePass != null) framePass.reset();
+            boolean filtered = !packable && !composite && framePass != null && presentationTime < presentationTimeLimitNs
+                    && framePass.render(cameraTexture, matrix, frameTime, presentationTime, outputWidth, outputHeight, this::submitFrame);
             if (packed) {
                 drawPacked();
-            } else {
+            } else if (!filtered) {
                 clearAroundPicture();
-                overlayRenderer.render(
-                        cameraTexture,
-                        matrix,
-                        frameTime,
-                        pictureWidth(),
-                        pictureHeight()
-                );
+                overlayRenderer.render(cameraTexture, matrix, frameTime, pictureWidth(), pictureHeight());
+                if (composite) {
+                    drawDualPip(cameraTexture, matrix, outputWidth, outputHeight, false);
+                    drawDualPip(cameraTexture, matrix, outputWidth, outputHeight, true);
+                }
             }
             if (metrics != null && presentationTime < presentationTimeLimitNs) metrics.rendered(start, outputWidth, outputHeight);
 

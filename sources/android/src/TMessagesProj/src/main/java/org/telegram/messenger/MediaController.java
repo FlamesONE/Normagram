@@ -3698,7 +3698,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
             videoPlayer = new VideoPlayer();
             videoPlayer.setLooping(silent);
-            final RoundVideoEffect roundVideoEffect = RoundVideoEffect.forMessage(messageObject, cacheFile);
+            final float crop = messageObject.roundPlaybackScale();
+            if (crop > 1f) videoPlayer.setBottomSquareScale(crop);
+            final RoundVideoEffect roundVideoEffect = crop > 0 ? null : RoundVideoEffect.forMessage(messageObject, cacheFile);
             if (roundVideoEffect != null) {
                 videoPlayer.setVideoEffects(Collections.singletonList(roundVideoEffect));
             }
@@ -3726,7 +3728,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         height = temp;
                     }
                     // The display metadata composes a square out of any frame.
-                    currentAspectRatioFrameLayoutRatio = roundVideoEffect != null || height == 0 ? 1 : (width * pixelWidthHeightRatio) / height;
+                    currentAspectRatioFrameLayoutRatio = crop > 0 || roundVideoEffect != null || height == 0 ? 1 : (width * pixelWidthHeightRatio) / height;
 
                     if (currentAspectRatioFrameLayout != null) {
                         currentAspectRatioFrameLayout.setAspectRatio(currentAspectRatioFrameLayoutRatio, currentAspectRatioFrameLayoutRotation);
